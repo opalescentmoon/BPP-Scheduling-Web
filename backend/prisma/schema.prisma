@@ -1,25 +1,101 @@
 // use prisma-8
 
-model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+enum Role{
+  ADMIN
+  OWNER
+  STAFF
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+enum Profesi{
+  ADMIN
+  OWNER
+  TERAPIS
+  PSIKOLOG
 }
 
-model HealthCheck {
-  id Int @id @default(autoincrement())
+enum Keahlian{
+  TERAPIS PERILAKU
+  TERAPIS PEDAGOGI
+  PSIKOLOG PENDIDIKAN
+  PSIKOLOG KLINIS ANAK DAN REMAJA
+  PSIKOLOG REMAJA DAN DEWASA
+}
+
+model Users {
+  id                Int                @id @default(autoincrement())
+  username          String             @unique
+  nama              String             @unique
+  password          String
+  role              Role           
+}
+
+model Professions {
+  id                Int                @id @default(autoincrement())
+  userId            Int
+  profession_user   Users              @relation(fields:[userId], references:[id])
+  nama              String             @unique
+  jenisProfesi      Profesi
+  bidangKeahlian    Keahlian?
+
+  @@check(expression sql`NOT (jenisProfesi IN ('ADMIN', 'OWNER') AND bidangKeahlian IS NOT NULL)`,
+  name: "keahlian_null")         
+}
+
+model Availabilities {
+  id                Int               @id @default(autoincrement())
+  professionId      Int
+  avail_profession  Professions       @relation(fields:[professionId], references:[id])
+  tanggal           Date         
+  waktuMulai        Time              @db.Timestamptz
+  waktuSelesai      Time              @db.Timestamptz
+  status            Boolean           @default(false)
+
+  @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktu_mulai_before_selesai"
+}
+
+model Clients{
+  id                Int               @id @default(autoincrement())
+  nama              String            @unique
+}
+
+model Rooms{
+  id                Int               @id @default(autoincrement())
+  namaRuangan       String
+  status            Boolean           @default(bool)
+}
+
+model Services{
+  id                Int               @id @default(autoincrement())
+  namaLayanan       String
+  deksripsi         String            @db.text
+}
+
+model Schedules{
+  id                Int               @id @default(autoincrement())
+  clientId          Int
+  sched_client      Clients           @relation(fields:[clientId], references:[id])
+  professionId      Int
+  sched_profession  Profession        @relation(fields:[professionId], references:[id])
+  roomId            Int               
+  sched_room        Rooms             @relation(fields:[roomId], references:[id])
+  serviceId         Int
+  sched_service     Services          @relation(fields:[serviceId], references: [id])
+  tanggal           Date         
+  waktuMulai        Time              @db.Timestamptz
+  waktuSelesai      Time              @db.Timestamptz
+  status            Boolean           @default(false)
+
+  @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktuJadwal_mulai_beforeJadwal_selesai"
+} 
+
+model Logs{
+  id                Int               @id @default(autoincrement())
+  scheduleId        Int
+  log_sched         Schedules         @relation(fields:[scheduleId], references:[id])
+  userId            Int               
+  log_user          Users             @relation(fields:[userId], references[id])
+  aktivitas         String
+  dataSebelum       String            @db.text
+  dataSesudah       String            @db.text
+  waktuPerubahan    DateTime          @default(now()) @onCreate(now()
 }
