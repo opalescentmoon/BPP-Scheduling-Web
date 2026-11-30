@@ -4,29 +4,209 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
-    "HealthCheck": {
-      "model": "HealthCheck",
+    "Availabilities": {
+      "model": "Availabilities",
       "namespace": "public"
     },
-    "Post": {
-      "model": "Post",
+    "Clients": {
+      "model": "Clients",
       "namespace": "public"
     },
-    "User": {
-      "model": "User",
+    "Logs": {
+      "model": "Logs",
+      "namespace": "public"
+    },
+    "Professions": {
+      "model": "Professions",
+      "namespace": "public"
+    },
+    "Rooms": {
+      "model": "Rooms",
+      "namespace": "public"
+    },
+    "Schedules": {
+      "model": "Schedules",
+      "namespace": "public"
+    },
+    "Services": {
+      "model": "Services",
+      "namespace": "public"
+    },
+    "Users": {
+      "model": "Users",
       "namespace": "public"
     }
   },
   "domain": {
     "namespaces": {
       "public": {
+        "enum": {
+          "Keahlian": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "TERAPIS_PERILAKU",
+                "value": "TERAPIS_PERILAKU"
+              },
+              {
+                "name": "TERAPIS_PEDAGOGI",
+                "value": "TERAPIS_PEDAGOGI"
+              },
+              {
+                "name": "PSIKOLOG_PENDIDIKAN",
+                "value": "PSIKOLOG_PENDIDIKAN"
+              },
+              {
+                "name": "PSIKOLOG_KLINIS_ANAK_DAN_REMAJA",
+                "value": "PSIKOLOG_KLINIS_ANAK_DAN_REMAJA"
+              },
+              {
+                "name": "PSIKOLOG_REMAJA_DAN_DEWASA",
+                "value": "PSIKOLOG_REMAJA_DAN_DEWASA"
+              }
+            ]
+          },
+          "Profesi": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ADMIN",
+                "value": "ADMIN"
+              },
+              {
+                "name": "OWNER",
+                "value": "OWNER"
+              },
+              {
+                "name": "TERAPIS",
+                "value": "TERAPIS"
+              },
+              {
+                "name": "PSIKOLOG",
+                "value": "PSIKOLOG"
+              }
+            ]
+          },
+          "Role": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ADMIN",
+                "value": "ADMIN"
+              },
+              {
+                "name": "OWNER",
+                "value": "OWNER"
+              },
+              {
+                "name": "STAFF",
+                "value": "STAFF"
+              }
+            ]
+          }
+        },
         "models": {
-          "HealthCheck": {
+          "Availabilities": {
             "fields": {
               "id": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "professionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "tanggal": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "waktuMulai": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar"
+                }
+              },
+              "waktuSelesai": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "avail_profession": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "professionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Professions",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "professionId": {
+                  "column": "professionId"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "tanggal": {
+                  "column": "tanggal"
+                },
+                "waktuMulai": {
+                  "column": "waktuMulai"
+                },
+                "waktuSelesai": {
+                  "column": "waktuSelesai"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Availabilities"
+            }
+          },
+          "Clients": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nama": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               }
@@ -36,36 +216,36 @@
               "fields": {
                 "id": {
                   "column": "id"
+                },
+                "nama": {
+                  "column": "nama"
                 }
               },
               "namespaceId": "public",
-              "table": "HealthCheck"
+              "table": "Clients"
             }
           },
-          "Post": {
+          "Logs": {
             "fields": {
-              "authorId": {
+              "aktivitas": {
                 "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              },
-              "content": {
-                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
-              "createdAt": {
+              "dataSebelum": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 3
-                  }
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "dataSesudah": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "id": {
@@ -75,14 +255,21 @@
                   "kind": "scalar"
                 }
               },
-              "title": {
+              "scheduleId": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/text@1",
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
-              "updatedAt": {
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "waktuPerubahan": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/timestamptz-date@1",
@@ -94,61 +281,367 @@
               }
             },
             "relations": {
-              "author": {
+              "log_sched": {
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "authorId"
+                    "scheduleId"
                   ],
                   "targetFields": [
                     "id"
                   ]
                 },
                 "to": {
-                  "model": "User",
+                  "model": "Schedules",
+                  "namespace": "public"
+                }
+              },
+              "log_user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Users",
                   "namespace": "public"
                 }
               }
             },
             "storage": {
               "fields": {
-                "authorId": {
-                  "column": "authorId"
+                "aktivitas": {
+                  "column": "aktivitas"
                 },
-                "content": {
-                  "column": "content"
+                "dataSebelum": {
+                  "column": "dataSebelum"
                 },
-                "createdAt": {
-                  "column": "createdAt"
+                "dataSesudah": {
+                  "column": "dataSesudah"
                 },
                 "id": {
                   "column": "id"
                 },
-                "title": {
-                  "column": "title"
+                "scheduleId": {
+                  "column": "scheduleId"
                 },
-                "updatedAt": {
-                  "column": "updatedAt"
+                "userId": {
+                  "column": "userId"
+                },
+                "waktuPerubahan": {
+                  "column": "waktuPerubahan"
                 }
               },
               "namespaceId": "public",
-              "table": "Post"
+              "table": "Logs"
             }
           },
-          "User": {
+          "Professions": {
             "fields": {
-              "createdAt": {
+              "bidangKeahlian": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Keahlian",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "jenisProfesi": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Profesi",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "nama": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "profession_user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Users",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "bidangKeahlian": {
+                  "column": "bidangKeahlian"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "jenisProfesi": {
+                  "column": "jenisProfesi"
+                },
+                "nama": {
+                  "column": "nama"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Professions"
+            }
+          },
+          "Rooms": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "namaRuangan": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "namaRuangan": {
+                  "column": "namaRuangan"
+                },
+                "status": {
+                  "column": "status"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Rooms"
+            }
+          },
+          "Schedules": {
+            "fields": {
+              "clientId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "professionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "roomId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "serviceId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "tanggal": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "waktuMulai": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 3
-                  }
+                  "kind": "scalar"
                 }
               },
-              "email": {
+              "waktuSelesai": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "sched_client": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "clientId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Clients",
+                  "namespace": "public"
+                }
+              },
+              "sched_profession": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "professionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Professions",
+                  "namespace": "public"
+                }
+              },
+              "sched_room": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "roomId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Rooms",
+                  "namespace": "public"
+                }
+              },
+              "sched_service": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "serviceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Services",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "clientId": {
+                  "column": "clientId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "professionId": {
+                  "column": "professionId"
+                },
+                "roomId": {
+                  "column": "roomId"
+                },
+                "serviceId": {
+                  "column": "serviceId"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "tanggal": {
+                  "column": "tanggal"
+                },
+                "waktuMulai": {
+                  "column": "waktuMulai"
+                },
+                "waktuSelesai": {
+                  "column": "waktuSelesai"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Schedules"
+            }
+          },
+          "Services": {
+            "fields": {
+              "deksripsi": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -162,71 +655,96 @@
                   "kind": "scalar"
                 }
               },
-              "name": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "updatedAt": {
+              "namaLayanan": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 3
-                  }
-                }
-              },
-              "username": {
-                "nullable": true,
-                "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               }
             },
-            "relations": {
-              "posts": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "authorId"
-                  ]
-                },
-                "to": {
-                  "model": "Post",
-                  "namespace": "public"
-                }
-              }
-            },
+            "relations": {},
             "storage": {
               "fields": {
-                "createdAt": {
-                  "column": "createdAt"
-                },
-                "email": {
-                  "column": "email"
+                "deksripsi": {
+                  "column": "deksripsi"
                 },
                 "id": {
                   "column": "id"
                 },
-                "name": {
-                  "column": "name"
+                "namaLayanan": {
+                  "column": "namaLayanan"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Services"
+            }
+          },
+          "Users": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nama": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "password": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "role": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 },
-                "updatedAt": {
-                  "column": "updatedAt"
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Role",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "username": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "nama": {
+                  "column": "nama"
+                },
+                "password": {
+                  "column": "password"
+                },
+                "role": {
+                  "column": "role"
                 },
                 "username": {
                   "column": "username"
                 }
               },
               "namespaceId": "public",
-              "table": "User"
+              "table": "Users"
             }
           }
         }
@@ -237,52 +755,51 @@
     "namespaces": {
       "public": {
         "entries": {
-          "table": {
-            "HealthCheck": {
-              "columns": {
-                "id": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "default": {
-                    "expression": "autoincrement()",
-                    "kind": "function"
-                  },
-                  "nullable": false
-                }
-              },
-              "foreignKeys": [],
-              "indexes": [],
-              "primaryKey": {
-                "columns": [
-                  "id"
-                ]
-              },
-              "uniques": []
+          "rls": {
+            "Availabilities": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "Availabilities"
             },
-            "Post": {
+            "Clients": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "Clients"
+            },
+            "Logs": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "Logs"
+            },
+            "Professions": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "Professions"
+            },
+            "Rooms": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "Rooms"
+            },
+            "Schedules": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "Schedules"
+            },
+            "Services": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "Services"
+            },
+            "Users": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "Users"
+            }
+          },
+          "table": {
+            "Availabilities": {
               "columns": {
-                "authorId": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "nullable": false
-                },
-                "content": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
-                "createdAt": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "dataType": "pg/timestamptz",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 3
-                  }
-                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -292,48 +809,64 @@
                   },
                   "nullable": false
                 },
-                "title": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
+                "professionId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
                   "nullable": false
                 },
-                "updatedAt": {
+                "status": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "tanggal": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "waktuMulai": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 3
-                  }
+                  "nullable": false
+                },
+                "waktuSelesai": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "Post_authorId_idx_e47547ed"
+                    "name": "Availabilities_professionId_idx_3000e629"
                   },
                   "source": {
                     "columns": [
-                      "authorId"
+                      "professionId"
                     ],
                     "namespaceId": "public",
-                    "tableName": "Post"
+                    "tableName": "Availabilities"
                   },
                   "target": {
                     "columns": [
                       "id"
                     ],
                     "namespaceId": "public",
-                    "tableName": "User"
+                    "tableName": "Professions"
                   }
                 }
               ],
               "indexes": [
                 {
                   "columns": [
-                    "authorId"
+                    "professionId"
                   ],
-                  "name": "Post_authorId_idx_e47547ed",
-                  "prefix": "Post_authorId_idx",
+                  "name": "Availabilities_professionId_idx_3000e629",
+                  "prefix": "Availabilities_professionId_idx",
                   "unique": false
                 }
               ],
@@ -344,25 +877,8 @@
               },
               "uniques": []
             },
-            "User": {
+            "Clients": {
               "columns": {
-                "createdAt": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "dataType": "pg/timestamptz",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 3
-                  }
-                },
-                "email": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -372,23 +888,10 @@
                   },
                   "nullable": false
                 },
-                "name": {
+                "nama": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": true
-                },
-                "updatedAt": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "dataType": "pg/timestamptz",
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 3
-                  }
-                },
-                "username": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
+                  "nullable": false
                 }
               },
               "foreignKeys": [],
@@ -401,9 +904,558 @@
               "uniques": [
                 {
                   "columns": [
-                    "email"
+                    "nama"
                   ]
                 }
+              ]
+            },
+            "Logs": {
+              "columns": {
+                "aktivitas": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "dataSebelum": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "dataSesudah": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "scheduleId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "waktuPerubahan": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Logs_scheduleId_idx_5a3bfbcb"
+                  },
+                  "source": {
+                    "columns": [
+                      "scheduleId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Logs"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Schedules"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Logs_userId_idx_a489d58a"
+                  },
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Logs"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "scheduleId"
+                  ],
+                  "name": "Logs_scheduleId_idx_5a3bfbcb",
+                  "prefix": "Logs_scheduleId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "Logs_userId_idx_a489d58a",
+                  "prefix": "Logs_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Professions": {
+              "checks": [
+                {
+                  "expression": "\"bidangKeahlian\" IN ('TERAPIS_PERILAKU', 'TERAPIS_PEDAGOGI', 'PSIKOLOG_PENDIDIKAN', 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA', 'PSIKOLOG_REMAJA_DAN_DEWASA')",
+                  "name": "Professions_bidangKeahlian_check_4169e30f",
+                  "prefix": "Professions_bidangKeahlian_check"
+                },
+                {
+                  "expression": "\"jenisProfesi\" IN ('ADMIN', 'OWNER', 'TERAPIS', 'PSIKOLOG')",
+                  "name": "Professions_jenisProfesi_check_c12ad2c8",
+                  "prefix": "Professions_jenisProfesi_check"
+                }
+              ],
+              "columns": {
+                "bidangKeahlian": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Keahlian",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "jenisProfesi": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Profesi",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "nama": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Professions_userId_idx_a489d58a"
+                  },
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Professions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "Professions_userId_idx_a489d58a",
+                  "prefix": "Professions_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "nama"
+                  ]
+                }
+              ]
+            },
+            "Rooms": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "namaRuangan": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Schedules": {
+              "columns": {
+                "clientId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "professionId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "roomId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "serviceId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "tanggal": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "waktuMulai": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
+                },
+                "waktuSelesai": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Schedules_clientId_idx_153a9a49"
+                  },
+                  "source": {
+                    "columns": [
+                      "clientId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Schedules"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Clients"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Schedules_professionId_idx_3000e629"
+                  },
+                  "source": {
+                    "columns": [
+                      "professionId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Schedules"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Professions"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Schedules_roomId_idx_fe51d647"
+                  },
+                  "source": {
+                    "columns": [
+                      "roomId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Schedules"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Rooms"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Schedules_serviceId_idx_b5d9acbf"
+                  },
+                  "source": {
+                    "columns": [
+                      "serviceId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Schedules"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Services"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "clientId"
+                  ],
+                  "name": "Schedules_clientId_idx_153a9a49",
+                  "prefix": "Schedules_clientId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "professionId"
+                  ],
+                  "name": "Schedules_professionId_idx_3000e629",
+                  "prefix": "Schedules_professionId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "roomId"
+                  ],
+                  "name": "Schedules_roomId_idx_fe51d647",
+                  "prefix": "Schedules_roomId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "serviceId"
+                  ],
+                  "name": "Schedules_serviceId_idx_b5d9acbf",
+                  "prefix": "Schedules_serviceId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Services": {
+              "columns": {
+                "deksripsi": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "namaLayanan": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Users": {
+              "checks": [
+                {
+                  "expression": "\"role\" IN ('ADMIN', 'OWNER', 'STAFF')",
+                  "name": "Users_role_check_ed1d0885",
+                  "prefix": "Users_role_check"
+                }
+              ],
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "nama": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "password": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "role": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Role",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "username": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "username"
+                  ]
+                },
+                {
+                  "columns": [
+                    "nama"
+                  ]
+                }
+              ]
+            }
+          },
+          "valueSet": {
+            "Keahlian": {
+              "kind": "valueSet",
+              "values": [
+                "TERAPIS_PERILAKU",
+                "TERAPIS_PEDAGOGI",
+                "PSIKOLOG_PENDIDIKAN",
+                "PSIKOLOG_KLINIS_ANAK_DAN_REMAJA",
+                "PSIKOLOG_REMAJA_DAN_DEWASA"
+              ]
+            },
+            "Profesi": {
+              "kind": "valueSet",
+              "values": [
+                "ADMIN",
+                "OWNER",
+                "TERAPIS",
+                "PSIKOLOG"
+              ]
+            },
+            "Role": {
+              "kind": "valueSet",
+              "values": [
+                "ADMIN",
+                "OWNER",
+                "STAFF"
               ]
             }
           }
@@ -412,10 +1464,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "62bcb86cc680d08af482669f506b44564321a323dfe9c98eb21107fc900702ed"
+    "storageHash": "97efecb6ebf47423c75069571d9f077f4c35b5ca7af71524ececec2cb5f07185"
   },
   "execution": {
-    "executionHash": "0ff7f5c55037616d53a67c7c581c1178658b41c7a674a85dd59fc3b8f9dd8a49",
+    "executionHash": "d37254801897a81bad750846a7c2a791ad00a91be18e40baa29dac9c4964e121",
     "mutations": {
       "defaults": [
         {
@@ -427,64 +1479,8 @@
             }
           },
           "ref": {
-            "entry": "Post",
-            "field": "createdAt",
-            "namespace": "public"
-          }
-        },
-        {
-          "onCreate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "onUpdate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "ref": {
-            "entry": "Post",
-            "field": "updatedAt",
-            "namespace": "public"
-          }
-        },
-        {
-          "onCreate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "ref": {
-            "entry": "User",
-            "field": "createdAt",
-            "namespace": "public"
-          }
-        },
-        {
-          "onCreate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "onUpdate": {
-            "id": "timestampNow",
-            "kind": "generator",
-            "params": {
-              "precision": 3
-            }
-          },
-          "ref": {
-            "entry": "User",
-            "field": "updatedAt",
+            "entry": "Logs",
+            "field": "waktuPerubahan",
             "namespace": "public"
           }
         }

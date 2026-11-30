@@ -13,10 +13,10 @@ enum Profesi{
   PSIKOLOG
 }
 
-enum Keahlian {
-  TERAPIS_PERILAKU               
-  TERAPIS_PEDAGOGI               
-  PSIKOLOG_PENDIDIKAN            
+enum Keahlian{
+  TERAPIS_PERILAKU
+  TERAPIS_PEDAGOGI
+  PSIKOLOG_PENDIDIKAN
   PSIKOLOG_KLINIS_ANAK_DAN_REMAJA
   PSIKOLOG_REMAJA_DAN_DEWASA
 }
@@ -26,7 +26,9 @@ model Users {
   username          String             @unique
   nama              String             @unique
   password          String
-  role              Role           
+  role              Role       
+  
+  @@rls    
 }
 
 model Professions {
@@ -35,39 +37,44 @@ model Professions {
   profession_user   Users              @relation(fields:[userId], references:[id])
   nama              String             @unique
   jenisProfesi      Profesi
-  bidangKeahlian    Keahlian?
+  bidangKeahlian    Keahlian?        
 
-  @@check(expression: sql`NOT (jenisProfesi IN ('ADMIN', 'OWNER') AND bidangKeahlian IS NOT NULL)`,
-  name: "keahlian_null")         
+  @@rls 
 }
 
 model Availabilities {
   id                Int               @id @default(autoincrement())
   professionId      Int
   avail_profession  Professions       @relation(fields:[professionId], references:[id])
-  tanggal           Date        
-  waktuMulai        TimestamptzJsDate()
-  waktuSelesai      TimestamptzJsDate()             
+  tanggal           Date         
+  waktuMulai        TimestamptzJsDate              
+  waktuSelesai      TimestamptzJsDate              
   status            Boolean           @default(false)
 
-  @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktu_mulai_before_selesai")
+  @@rls
 }
 
 model Clients{
   id                Int               @id @default(autoincrement())
   nama              String            @unique
+
+  @@rls
 }
 
 model Rooms{
   id                Int               @id @default(autoincrement())
   namaRuangan       String
-  status            Boolean           @default(true)
+  status            Boolean           @default(false)
+
+  @@rls
 }
 
 model Services{
   id                Int               @id @default(autoincrement())
   namaLayanan       String
   deksripsi         Text
+
+  @@rls
 }
 
 model Schedules{
@@ -76,16 +83,17 @@ model Schedules{
   sched_client      Clients           @relation(fields:[clientId], references:[id])
   professionId      Int
   sched_profession  Professions        @relation(fields:[professionId], references:[id])
+  sched_profession  Professions        @relation(fields:[professionId], references:[id])
   roomId            Int               
   sched_room        Rooms             @relation(fields:[roomId], references:[id])
   serviceId         Int
   sched_service     Services          @relation(fields:[serviceId], references: [id])
   tanggal           Date         
-  waktuMulai        TimestamptzJsDate()
-  waktuSelesai      TimestamptzJsDate()
+  waktuMulai        TimestamptzJsDate              
+  waktuSelesai      TimestamptzJsDate              
   status            Boolean           @default(false)
 
-  @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktuJadwal_mulai_beforeJadwal_selesai")
+  @@rls
 } 
 
 model Logs{
@@ -94,8 +102,11 @@ model Logs{
   log_sched         Schedules         @relation(fields:[scheduleId], references:[id])
   userId            Int               
   log_user          Users             @relation(fields:[userId], references:[id])
+  log_user          Users             @relation(fields:[userId], references:[id])
   aktivitas         String
   dataSebelum       Text
   dataSesudah       Text
-  waktuPerubahan    DateTime          @default(now()) @onCreate(now())
+  waktuPerubahan    DateTime          @default(now()) @onCreate(now()
+
+  @@rls
 }

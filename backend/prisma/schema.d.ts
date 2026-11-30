@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'62bcb86cc680d08af482669f506b44564321a323dfe9c98eb21107fc900702ed'>;
+  StorageHashBase<'97efecb6ebf47423c75069571d9f077f4c35b5ca7af71524ececec2cb5f07185'>;
 export type ExecutionHash =
-  ExecutionHashBase<'0ff7f5c55037616d53a67c7c581c1178658b41c7a674a85dd59fc3b8f9dd8a49'>;
+  ExecutionHashBase<'d37254801897a81bad750846a7c2a791ad00a91be18e40baa29dac9c4964e121'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -270,7 +270,38 @@ type DefaultLiteralValue<CodecId extends string, Encoded> = CodecId extends keyo
   : Encoded;
 type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 
-type FieldTypeOverrides = {};
+type FieldTypeOverrides = {
+  readonly public: {
+    readonly models: {
+      readonly Professions: {
+        readonly bidangKeahlian: {
+          readonly output:
+            | 'TERAPIS_PERILAKU'
+            | 'TERAPIS_PEDAGOGI'
+            | 'PSIKOLOG_PENDIDIKAN'
+            | 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA'
+            | 'PSIKOLOG_REMAJA_DAN_DEWASA';
+          readonly input:
+            | 'TERAPIS_PERILAKU'
+            | 'TERAPIS_PEDAGOGI'
+            | 'PSIKOLOG_PENDIDIKAN'
+            | 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA'
+            | 'PSIKOLOG_REMAJA_DAN_DEWASA';
+        };
+        readonly jenisProfesi: {
+          readonly output: 'ADMIN' | 'OWNER' | 'TERAPIS' | 'PSIKOLOG';
+          readonly input: 'ADMIN' | 'OWNER' | 'TERAPIS' | 'PSIKOLOG';
+        };
+      };
+      readonly Users: {
+        readonly role: {
+          readonly output: 'ADMIN' | 'OWNER' | 'STAFF';
+          readonly input: 'ADMIN' | 'OWNER' | 'STAFF';
+        };
+      };
+    };
+  };
+};
 export type FieldOutputTypes = FieldTypesFromDomain<
   ContractBase['domain']['namespaces'],
   CodecTypes,
@@ -287,7 +318,36 @@ export type FieldInputTypes = FieldTypesFromDomain<
   'input',
   ContractBase['storage']['namespaces']
 >;
-type ColumnTypeOverrides = {};
+type ColumnTypeOverrides = {
+  readonly public: {
+    readonly Professions: {
+      readonly bidangKeahlian: {
+        readonly output:
+          | 'TERAPIS_PERILAKU'
+          | 'TERAPIS_PEDAGOGI'
+          | 'PSIKOLOG_PENDIDIKAN'
+          | 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA'
+          | 'PSIKOLOG_REMAJA_DAN_DEWASA';
+        readonly input:
+          | 'TERAPIS_PERILAKU'
+          | 'TERAPIS_PEDAGOGI'
+          | 'PSIKOLOG_PENDIDIKAN'
+          | 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA'
+          | 'PSIKOLOG_REMAJA_DAN_DEWASA';
+      };
+      readonly jenisProfesi: {
+        readonly output: 'ADMIN' | 'OWNER' | 'TERAPIS' | 'PSIKOLOG';
+        readonly input: 'ADMIN' | 'OWNER' | 'TERAPIS' | 'PSIKOLOG';
+      };
+    };
+    readonly Users: {
+      readonly role: {
+        readonly output: 'ADMIN' | 'OWNER' | 'STAFF';
+        readonly input: 'ADMIN' | 'OWNER' | 'STAFF';
+      };
+    };
+  };
+};
 export type StorageColumnTypes = ColumnTypesFromStorage<
   ContractBase['storage'],
   CodecTypes,
@@ -304,37 +364,90 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
-  export type public_HealthCheck = {
-    id: FieldOutputTypes['public']['HealthCheck']['id'];
+  export type public_Availabilities = {
+    id: FieldOutputTypes['public']['Availabilities']['id'];
+    professionId: FieldOutputTypes['public']['Availabilities']['professionId'];
+    status: FieldOutputTypes['public']['Availabilities']['status'];
+    tanggal: FieldOutputTypes['public']['Availabilities']['tanggal'];
+    waktuMulai: FieldOutputTypes['public']['Availabilities']['waktuMulai'];
+    waktuSelesai: FieldOutputTypes['public']['Availabilities']['waktuSelesai'];
+    avail_profession: public_Professions;
+    readonly [RelationKeys]?: 'avail_profession';
+  };
+  export type public_Clients = {
+    id: FieldOutputTypes['public']['Clients']['id'];
+    nama: FieldOutputTypes['public']['Clients']['nama'];
     readonly [RelationKeys]?: never;
   };
-  export type public_Post = {
-    authorId: FieldOutputTypes['public']['Post']['authorId'];
-    content: FieldOutputTypes['public']['Post']['content'];
-    createdAt: FieldOutputTypes['public']['Post']['createdAt'];
-    id: FieldOutputTypes['public']['Post']['id'];
-    title: FieldOutputTypes['public']['Post']['title'];
-    updatedAt: FieldOutputTypes['public']['Post']['updatedAt'];
-    author: public_User;
-    readonly [RelationKeys]?: 'author';
+  export type public_Logs = {
+    aktivitas: FieldOutputTypes['public']['Logs']['aktivitas'];
+    dataSebelum: FieldOutputTypes['public']['Logs']['dataSebelum'];
+    dataSesudah: FieldOutputTypes['public']['Logs']['dataSesudah'];
+    id: FieldOutputTypes['public']['Logs']['id'];
+    scheduleId: FieldOutputTypes['public']['Logs']['scheduleId'];
+    userId: FieldOutputTypes['public']['Logs']['userId'];
+    waktuPerubahan: FieldOutputTypes['public']['Logs']['waktuPerubahan'];
+    log_sched: public_Schedules;
+    log_user: public_Users;
+    readonly [RelationKeys]?: 'log_sched' | 'log_user';
   };
-  export type public_User = {
-    createdAt: FieldOutputTypes['public']['User']['createdAt'];
-    email: FieldOutputTypes['public']['User']['email'];
-    id: FieldOutputTypes['public']['User']['id'];
-    name: FieldOutputTypes['public']['User']['name'];
-    updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
-    username: FieldOutputTypes['public']['User']['username'];
-    posts: public_Post[];
-    readonly [RelationKeys]?: 'posts';
+  export type public_Professions = {
+    bidangKeahlian: FieldOutputTypes['public']['Professions']['bidangKeahlian'];
+    id: FieldOutputTypes['public']['Professions']['id'];
+    jenisProfesi: FieldOutputTypes['public']['Professions']['jenisProfesi'];
+    nama: FieldOutputTypes['public']['Professions']['nama'];
+    userId: FieldOutputTypes['public']['Professions']['userId'];
+    profession_user: public_Users;
+    readonly [RelationKeys]?: 'profession_user';
+  };
+  export type public_Rooms = {
+    id: FieldOutputTypes['public']['Rooms']['id'];
+    namaRuangan: FieldOutputTypes['public']['Rooms']['namaRuangan'];
+    status: FieldOutputTypes['public']['Rooms']['status'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_Schedules = {
+    clientId: FieldOutputTypes['public']['Schedules']['clientId'];
+    id: FieldOutputTypes['public']['Schedules']['id'];
+    professionId: FieldOutputTypes['public']['Schedules']['professionId'];
+    roomId: FieldOutputTypes['public']['Schedules']['roomId'];
+    serviceId: FieldOutputTypes['public']['Schedules']['serviceId'];
+    status: FieldOutputTypes['public']['Schedules']['status'];
+    tanggal: FieldOutputTypes['public']['Schedules']['tanggal'];
+    waktuMulai: FieldOutputTypes['public']['Schedules']['waktuMulai'];
+    waktuSelesai: FieldOutputTypes['public']['Schedules']['waktuSelesai'];
+    sched_client: public_Clients;
+    sched_profession: public_Professions;
+    sched_room: public_Rooms;
+    sched_service: public_Services;
+    readonly [RelationKeys]?: 'sched_client' | 'sched_profession' | 'sched_room' | 'sched_service';
+  };
+  export type public_Services = {
+    deksripsi: FieldOutputTypes['public']['Services']['deksripsi'];
+    id: FieldOutputTypes['public']['Services']['id'];
+    namaLayanan: FieldOutputTypes['public']['Services']['namaLayanan'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_Users = {
+    id: FieldOutputTypes['public']['Users']['id'];
+    nama: FieldOutputTypes['public']['Users']['nama'];
+    password: FieldOutputTypes['public']['Users']['password'];
+    role: FieldOutputTypes['public']['Users']['role'];
+    username: FieldOutputTypes['public']['Users']['username'];
+    readonly [RelationKeys]?: never;
   };
 }
 
 export declare const models: {
   public: {
-    HealthCheck: Models.public_HealthCheck;
-    Post: Models.public_Post;
-    User: Models.public_User;
+    Availabilities: Models.public_Availabilities;
+    Clients: Models.public_Clients;
+    Logs: Models.public_Logs;
+    Professions: Models.public_Professions;
+    Rooms: Models.public_Rooms;
+    Schedules: Models.public_Schedules;
+    Services: Models.public_Services;
+    Users: Models.public_Users;
   };
 };
 
@@ -356,7 +469,7 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
-            readonly HealthCheck: {
+            readonly Availabilities: {
               columns: {
                 readonly id: {
                   readonly dataType: 'pg/int4';
@@ -366,34 +479,110 @@ type ContractBase = Omit<
                     readonly kind: 'function';
                     readonly expression: 'autoincrement()';
                   };
+                  readonly many: false;
+                };
+                readonly professionId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly tanggal: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly waktuMulai: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly waktuSelesai: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Availabilities_professionId_idx_3000e629';
+                  readonly prefix: 'Availabilities_professionId_idx';
+                  readonly columns: readonly ['professionId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Availabilities';
+                    readonly columns: readonly ['professionId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Professions';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
-            readonly Post: {
+            readonly Clients: {
               columns: {
-                readonly authorId: {
+                readonly id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
                   readonly many: false;
                 };
-                readonly content: {
+                readonly nama: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
+                  readonly nullable: false;
                   readonly many: false;
                 };
-                readonly createdAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['nama'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly Logs: {
+              columns: {
+                readonly aktivitas: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly dataSebelum: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly dataSesudah: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly id: {
@@ -406,16 +595,23 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
-                readonly title: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                readonly scheduleId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly updatedAt: {
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly waktuPerubahan: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
@@ -424,9 +620,15 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'Post_authorId_idx_e47547ed';
-                  readonly prefix: 'Post_authorId_idx';
-                  readonly columns: readonly ['authorId'];
+                  readonly name: 'Logs_scheduleId_idx_5a3bfbcb';
+                  readonly prefix: 'Logs_scheduleId_idx';
+                  readonly columns: readonly ['scheduleId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Logs_userId_idx_a489d58a';
+                  readonly prefix: 'Logs_userId_idx';
+                  readonly columns: readonly ['userId'];
                   readonly unique: false;
                 },
               ];
@@ -434,28 +636,272 @@ type ContractBase = Omit<
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Post';
-                    readonly columns: readonly ['authorId'];
+                    readonly tableName: 'Logs';
+                    readonly columns: readonly ['scheduleId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
+                    readonly tableName: 'Schedules';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Logs';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Users';
                     readonly columns: readonly ['id'];
                   };
                 },
               ];
             };
-            readonly User: {
+            readonly Professions: {
               columns: {
-                readonly createdAt: {
+                readonly bidangKeahlian: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly jenisProfesi: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly nama: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['nama'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'Professions_userId_idx_a489d58a';
+                  readonly prefix: 'Professions_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Professions';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Rooms: {
+              columns: {
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly namaRuangan: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly Schedules: {
+              columns: {
+                readonly clientId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly professionId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly roomId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly serviceId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly tanggal: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly waktuMulai: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
-                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
-                readonly email: {
+                readonly waktuSelesai: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Schedules_clientId_idx_153a9a49';
+                  readonly prefix: 'Schedules_clientId_idx';
+                  readonly columns: readonly ['clientId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Schedules_professionId_idx_3000e629';
+                  readonly prefix: 'Schedules_professionId_idx';
+                  readonly columns: readonly ['professionId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Schedules_roomId_idx_fe51d647';
+                  readonly prefix: 'Schedules_roomId_idx';
+                  readonly columns: readonly ['roomId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Schedules_serviceId_idx_b5d9acbf';
+                  readonly prefix: 'Schedules_serviceId_idx';
+                  readonly columns: readonly ['serviceId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Schedules';
+                    readonly columns: readonly ['clientId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Clients';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Schedules';
+                    readonly columns: readonly ['professionId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Professions';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Schedules';
+                    readonly columns: readonly ['roomId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Rooms';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Schedules';
+                    readonly columns: readonly ['serviceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Services';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Services: {
+              columns: {
+                readonly deksripsi: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
@@ -471,30 +917,82 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
-                readonly name: {
+                readonly namaLayanan: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
+                  readonly nullable: false;
                   readonly many: false;
                 };
-                readonly updatedAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly Users: {
+              columns: {
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly precision: 3 };
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly nama: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly password: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly role: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly username: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
+                  readonly nullable: false;
                   readonly many: false;
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['email'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['username'] },
+                { readonly columns: readonly ['nama'] },
+              ];
               indexes: readonly [];
               foreignKeys: readonly [];
+            };
+          };
+          readonly valueSet: {
+            readonly Keahlian: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'TERAPIS_PERILAKU',
+                'TERAPIS_PEDAGOGI',
+                'PSIKOLOG_PENDIDIKAN',
+                'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA',
+                'PSIKOLOG_REMAJA_DAN_DEWASA',
+              ];
+            };
+            readonly Profesi: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['ADMIN', 'OWNER', 'TERAPIS', 'PSIKOLOG'];
+            };
+            readonly Role: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['ADMIN', 'OWNER', 'STAFF'];
             };
           };
         };
@@ -507,101 +1005,117 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
-    readonly HealthCheck: {
+    readonly Availabilities: {
       readonly namespace: 'public' & NamespaceId;
-      readonly model: 'HealthCheck';
+      readonly model: 'Availabilities';
     };
-    readonly Post: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
-    readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+    readonly Clients: { readonly namespace: 'public' & NamespaceId; readonly model: 'Clients' };
+    readonly Logs: { readonly namespace: 'public' & NamespaceId; readonly model: 'Logs' };
+    readonly Professions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Professions';
+    };
+    readonly Rooms: { readonly namespace: 'public' & NamespaceId; readonly model: 'Rooms' };
+    readonly Schedules: { readonly namespace: 'public' & NamespaceId; readonly model: 'Schedules' };
+    readonly Services: { readonly namespace: 'public' & NamespaceId; readonly model: 'Services' };
+    readonly Users: { readonly namespace: 'public' & NamespaceId; readonly model: 'Users' };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
-          readonly HealthCheck: {
+          readonly Availabilities: {
             readonly fields: {
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-            };
-            readonly relations: Record<string, never>;
-            readonly storage: {
-              readonly table: 'HealthCheck';
-              readonly namespaceId: 'public';
-              readonly fields: { readonly id: { readonly column: 'id' } };
-            };
-          };
-          readonly Post: {
-            readonly fields: {
-              readonly authorId: {
+              readonly professionId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly content: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
-              readonly createdAt: {
+              readonly tanggal: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly waktuMulai: {
                 readonly nullable: false;
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/timestamptz-date@1';
-                  readonly typeParams: { readonly precision: 3 };
                 };
               };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly title: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly updatedAt: {
+              readonly waktuSelesai: {
                 readonly nullable: false;
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/timestamptz-date@1';
-                  readonly typeParams: { readonly precision: 3 };
                 };
               };
             };
             readonly relations: {
-              readonly author: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+              readonly avail_profession: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Professions';
+                };
                 readonly cardinality: 'N:1';
                 readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['authorId'];
+                  readonly localFields: readonly ['professionId'];
                   readonly targetFields: readonly ['id'];
                 };
               };
             };
             readonly storage: {
-              readonly table: 'Post';
+              readonly table: 'Availabilities';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly authorId: { readonly column: 'authorId' };
-                readonly content: { readonly column: 'content' };
-                readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
-                readonly title: { readonly column: 'title' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly professionId: { readonly column: 'professionId' };
+                readonly status: { readonly column: 'status' };
+                readonly tanggal: { readonly column: 'tanggal' };
+                readonly waktuMulai: { readonly column: 'waktuMulai' };
+                readonly waktuSelesai: { readonly column: 'waktuSelesai' };
               };
             };
           };
-          readonly User: {
+          readonly Clients: {
             readonly fields: {
-              readonly createdAt: {
+              readonly id: {
                 readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly typeParams: { readonly precision: 3 };
-                };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly email: {
+              readonly nama: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'Clients';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly nama: { readonly column: 'nama' };
+              };
+            };
+          };
+          readonly Logs: {
+            readonly fields: {
+              readonly aktivitas: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly dataSebelum: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly dataSesudah: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -609,11 +1123,15 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly name: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              readonly scheduleId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly updatedAt: {
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly waktuPerubahan: {
                 readonly nullable: false;
                 readonly type: {
                   readonly kind: 'scalar';
@@ -621,34 +1139,356 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
-              readonly username: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
             };
             readonly relations: {
-              readonly posts: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
-                readonly cardinality: '1:N';
+              readonly log_sched: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Schedules';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['authorId'];
+                  readonly localFields: readonly ['scheduleId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly log_user: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
                 };
               };
             };
             readonly storage: {
-              readonly table: 'User';
+              readonly table: 'Logs';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly createdAt: { readonly column: 'createdAt' };
-                readonly email: { readonly column: 'email' };
+                readonly aktivitas: { readonly column: 'aktivitas' };
+                readonly dataSebelum: { readonly column: 'dataSebelum' };
+                readonly dataSesudah: { readonly column: 'dataSesudah' };
                 readonly id: { readonly column: 'id' };
-                readonly name: { readonly column: 'name' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly scheduleId: { readonly column: 'scheduleId' };
+                readonly userId: { readonly column: 'userId' };
+                readonly waktuPerubahan: { readonly column: 'waktuPerubahan' };
+              };
+            };
+          };
+          readonly Professions: {
+            readonly fields: {
+              readonly bidangKeahlian: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly jenisProfesi: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly nama: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly profession_user: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Users';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Professions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly bidangKeahlian: { readonly column: 'bidangKeahlian' };
+                readonly id: { readonly column: 'id' };
+                readonly jenisProfesi: { readonly column: 'jenisProfesi' };
+                readonly nama: { readonly column: 'nama' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly Rooms: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly namaRuangan: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'Rooms';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly namaRuangan: { readonly column: 'namaRuangan' };
+                readonly status: { readonly column: 'status' };
+              };
+            };
+          };
+          readonly Schedules: {
+            readonly fields: {
+              readonly clientId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly professionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly roomId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly serviceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly tanggal: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly waktuMulai: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+              readonly waktuSelesai: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly sched_client: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Clients';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['clientId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly sched_profession: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Professions';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['professionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly sched_room: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Rooms';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['roomId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly sched_service: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Services';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['serviceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Schedules';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly clientId: { readonly column: 'clientId' };
+                readonly id: { readonly column: 'id' };
+                readonly professionId: { readonly column: 'professionId' };
+                readonly roomId: { readonly column: 'roomId' };
+                readonly serviceId: { readonly column: 'serviceId' };
+                readonly status: { readonly column: 'status' };
+                readonly tanggal: { readonly column: 'tanggal' };
+                readonly waktuMulai: { readonly column: 'waktuMulai' };
+                readonly waktuSelesai: { readonly column: 'waktuSelesai' };
+              };
+            };
+          };
+          readonly Services: {
+            readonly fields: {
+              readonly deksripsi: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly namaLayanan: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'Services';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly deksripsi: { readonly column: 'deksripsi' };
+                readonly id: { readonly column: 'id' };
+                readonly namaLayanan: { readonly column: 'namaLayanan' };
+              };
+            };
+          };
+          readonly Users: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly nama: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly password: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly role: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly username: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'Users';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly nama: { readonly column: 'nama' };
+                readonly password: { readonly column: 'password' };
+                readonly role: { readonly column: 'role' };
                 readonly username: { readonly column: 'username' };
               };
             };
           };
+        };
+        readonly enum: {
+          readonly Keahlian: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'TERAPIS_PERILAKU'; readonly value: 'TERAPIS_PERILAKU' },
+              { readonly name: 'TERAPIS_PEDAGOGI'; readonly value: 'TERAPIS_PEDAGOGI' },
+              { readonly name: 'PSIKOLOG_PENDIDIKAN'; readonly value: 'PSIKOLOG_PENDIDIKAN' },
+              {
+                readonly name: 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA';
+                readonly value: 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA';
+              },
+              {
+                readonly name: 'PSIKOLOG_REMAJA_DAN_DEWASA';
+                readonly value: 'PSIKOLOG_REMAJA_DAN_DEWASA';
+              },
+            ];
+          };
+          readonly Profesi: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
+              { readonly name: 'OWNER'; readonly value: 'OWNER' },
+              { readonly name: 'TERAPIS'; readonly value: 'TERAPIS' },
+              { readonly name: 'PSIKOLOG'; readonly value: 'PSIKOLOG' },
+            ];
+          };
+          readonly Role: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
+              { readonly name: 'OWNER'; readonly value: 'OWNER' },
+              { readonly name: 'STAFF'; readonly value: 'STAFF' },
+            ];
+          };
+        };
+        readonly enumMemberTypes?: {
+          readonly Keahlian: readonly [
+            { readonly name: 'TERAPIS_PERILAKU'; readonly value: 'TERAPIS_PERILAKU' },
+            { readonly name: 'TERAPIS_PEDAGOGI'; readonly value: 'TERAPIS_PEDAGOGI' },
+            { readonly name: 'PSIKOLOG_PENDIDIKAN'; readonly value: 'PSIKOLOG_PENDIDIKAN' },
+            {
+              readonly name: 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA';
+              readonly value: 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA';
+            },
+            {
+              readonly name: 'PSIKOLOG_REMAJA_DAN_DEWASA';
+              readonly value: 'PSIKOLOG_REMAJA_DAN_DEWASA';
+            },
+          ];
+          readonly Profesi: readonly [
+            { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
+            { readonly name: 'OWNER'; readonly value: 'OWNER' },
+            { readonly name: 'TERAPIS'; readonly value: 'TERAPIS' },
+            { readonly name: 'PSIKOLOG'; readonly value: 'PSIKOLOG' },
+          ];
+          readonly Role: readonly [
+            { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
+            { readonly name: 'OWNER'; readonly value: 'OWNER' },
+            { readonly name: 'STAFF'; readonly value: 'STAFF' },
+          ];
         };
       };
     };
@@ -696,54 +1536,8 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 3 };
           };
           readonly ref: {
-            readonly entry: 'Post';
-            readonly field: 'createdAt';
-            readonly namespace: 'public';
-          };
-        },
-        {
-          readonly onCreate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 3 };
-          };
-          readonly onUpdate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 3 };
-          };
-          readonly ref: {
-            readonly entry: 'Post';
-            readonly field: 'updatedAt';
-            readonly namespace: 'public';
-          };
-        },
-        {
-          readonly onCreate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 3 };
-          };
-          readonly ref: {
-            readonly entry: 'User';
-            readonly field: 'createdAt';
-            readonly namespace: 'public';
-          };
-        },
-        {
-          readonly onCreate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 3 };
-          };
-          readonly onUpdate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 3 };
-          };
-          readonly ref: {
-            readonly entry: 'User';
-            readonly field: 'updatedAt';
+            readonly entry: 'Logs';
+            readonly field: 'waktuPerubahan';
             readonly namespace: 'public';
           };
         },
