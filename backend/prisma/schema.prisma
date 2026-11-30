@@ -13,12 +13,12 @@ enum Profesi{
   PSIKOLOG
 }
 
-enum Keahlian{
-  TERAPIS PERILAKU
-  TERAPIS PEDAGOGI
-  PSIKOLOG PENDIDIKAN
-  PSIKOLOG KLINIS ANAK DAN REMAJA
-  PSIKOLOG REMAJA DAN DEWASA
+enum Keahlian {
+  TERAPIS_PERILAKU               
+  TERAPIS_PEDAGOGI               
+  PSIKOLOG_PENDIDIKAN            
+  PSIKOLOG_KLINIS_ANAK_DAN_REMAJA
+  PSIKOLOG_REMAJA_DAN_DEWASA
 }
 
 model Users {
@@ -37,7 +37,7 @@ model Professions {
   jenisProfesi      Profesi
   bidangKeahlian    Keahlian?
 
-  @@check(expression sql`NOT (jenisProfesi IN ('ADMIN', 'OWNER') AND bidangKeahlian IS NOT NULL)`,
+  @@check(expression: sql`NOT (jenisProfesi IN ('ADMIN', 'OWNER') AND bidangKeahlian IS NOT NULL)`,
   name: "keahlian_null")         
 }
 
@@ -46,11 +46,11 @@ model Availabilities {
   professionId      Int
   avail_profession  Professions       @relation(fields:[professionId], references:[id])
   tanggal           Date         
-  waktuMulai        Time              @db.Timestamptz
-  waktuSelesai      Time              @db.Timestamptz
+  waktuMulai        TimestamptzJsDate 
+  waktuSelesai      TimestamptzJsDate              
   status            Boolean           @default(false)
 
-  @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktu_mulai_before_selesai"
+  @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktu_mulai_before_selesai")
 }
 
 model Clients{
@@ -61,13 +61,13 @@ model Clients{
 model Rooms{
   id                Int               @id @default(autoincrement())
   namaRuangan       String
-  status            Boolean           @default(bool)
+  status            Boolean           @default(true)
 }
 
 model Services{
   id                Int               @id @default(autoincrement())
   namaLayanan       String
-  deksripsi         String            @db.text
+  deksripsi         Text
 }
 
 model Schedules{
@@ -75,17 +75,17 @@ model Schedules{
   clientId          Int
   sched_client      Clients           @relation(fields:[clientId], references:[id])
   professionId      Int
-  sched_profession  Profession        @relation(fields:[professionId], references:[id])
+  sched_profession  Professions        @relation(fields:[professionId], references:[id])
   roomId            Int               
   sched_room        Rooms             @relation(fields:[roomId], references:[id])
   serviceId         Int
   sched_service     Services          @relation(fields:[serviceId], references: [id])
   tanggal           Date         
-  waktuMulai        Time              @db.Timestamptz
-  waktuSelesai      Time              @db.Timestamptz
+  waktuMulai        TimestampJsDate()
+  waktuSelesai      TimestampJsDate()
   status            Boolean           @default(false)
 
-  @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktuJadwal_mulai_beforeJadwal_selesai"
+  @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktuJadwal_mulai_beforeJadwal_selesai")
 } 
 
 model Logs{
@@ -93,9 +93,9 @@ model Logs{
   scheduleId        Int
   log_sched         Schedules         @relation(fields:[scheduleId], references:[id])
   userId            Int               
-  log_user          Users             @relation(fields:[userId], references[id])
+  log_user          Users             @relation(fields:[userId], references:[id])
   aktivitas         String
-  dataSebelum       String            @db.text
-  dataSesudah       String            @db.text
-  waktuPerubahan    DateTime          @default(now()) @onCreate(now()
+  dataSebelum       Text
+  dataSesudah       Text
+  waktuPerubahan    DateTime          @default(now()) @onCreate(now())
 }
