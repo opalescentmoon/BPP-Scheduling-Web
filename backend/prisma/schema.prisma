@@ -45,9 +45,9 @@ model Availabilities {
   id                Int               @id @default(autoincrement())
   professionId      Int
   avail_profession  Professions       @relation(fields:[professionId], references:[id])
-  tanggal           Date         
-  waktuMulai        TimestamptzJsDate 
-  waktuSelesai      TimestamptzJsDate              
+  tanggal           Date        
+  waktuMulai        TimestamptzJsDate()
+  waktuSelesai      TimestamptzJsDate()             
   status            Boolean           @default(false)
 
   @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktu_mulai_before_selesai")
@@ -81,8 +81,8 @@ model Schedules{
   serviceId         Int
   sched_service     Services          @relation(fields:[serviceId], references: [id])
   tanggal           Date         
-  waktuMulai        TimestampJsDate()
-  waktuSelesai      TimestampJsDate()
+  waktuMulai        TimestamptzJsDate()
+  waktuSelesai      TimestamptzJsDate()
   status            Boolean           @default(false)
 
   @@check(expression: sql`waktu_mulai < waktu_selesai`, name: "waktuJadwal_mulai_beforeJadwal_selesai")
