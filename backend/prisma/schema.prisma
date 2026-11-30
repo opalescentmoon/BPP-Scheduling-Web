@@ -83,7 +83,6 @@ model Schedules{
   sched_client      Clients           @relation(fields:[clientId], references:[id])
   professionId      Int
   sched_profession  Professions        @relation(fields:[professionId], references:[id])
-  sched_profession  Professions        @relation(fields:[professionId], references:[id])
   roomId            Int               
   sched_room        Rooms             @relation(fields:[roomId], references:[id])
   serviceId         Int
@@ -101,7 +100,6 @@ model Logs{
   scheduleId        Int
   log_sched         Schedules         @relation(fields:[scheduleId], references:[id])
   userId            Int               
-  log_user          Users             @relation(fields:[userId], references:[id])
   log_user          Users             @relation(fields:[userId], references:[id])
   aktivitas         String
   dataSebelum       Text
