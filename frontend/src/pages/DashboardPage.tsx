@@ -35,10 +35,8 @@ export function DashboardPage() {
     'auto' | 'pending' | 'completed'
   >('auto')
 
-  const firstName = (currentUser?.nama ?? 'Adi Susanto').split(' ')[0]
-  const roleLabel = currentUser
-    ? ROLE_LABELS[currentUser.role]
-    : 'Admin BPP Consultant'
+  const firstName = (currentUser?.nama ?? 'Pengguna').split(' ')[0]
+  const roleLabel = currentUser ? ROLE_LABELS[currentUser.role] : ''
 
   const showPendingCard =
     viewModeOverride === 'pending'

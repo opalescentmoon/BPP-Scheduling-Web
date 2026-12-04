@@ -5,43 +5,59 @@ import { useNavigate } from 'react-router-dom'
 import bppLogo from '../assets/BPP Consultant Logo.png'
 import { MobileHeader } from '../components/MobileHeader'
 import { MobileShell } from '../components/MobileShell'
-import { useScheduling } from '../context/schedulingStore'
-import type { Role } from '../types/scheduling'
+import { getDefaultRouteForRole, useAuth } from '../context/authStore'
+import { getApiErrorMessage } from '../services/apiClient'
 
 export function RegisterPage() {
   const navigate = useNavigate()
-  const { register } = useScheduling()
+  const { register, isRegistering } = useAuth()
 
   const [nik, setNik] = useState('')
   const [username, setUsername] = useState('')
   const [nama, setNama] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<Role>('ADMIN')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
 
-  const handleSubmit = (e: SubmitEvent) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!nama.trim() || !username.trim() || !password.trim()) {
-      setError('Mohon lengkapi Username, Nama Lengkap, dan Password.')
+    const cleanNik = nik.trim()
+    const cleanUsername = username.trim()
+    const cleanNama = nama.trim()
+    const cleanEmail = email.trim()
+
+    if (!/^\d{16}$/.test(cleanNik)) {
+      setError('NIK harus terdiri dari 16 digit angka.')
+      return
+    }
+    if (!cleanNama || cleanUsername.length < 3 || !cleanEmail) {
+      setError('Mohon lengkapi Nama Lengkap, Username (min. 3 karakter), dan Email.')
+      return
+    }
+    if (password.length < 8) {
+      setError('Password minimal 8 karakter.')
       return
     }
     setError('')
-    register({
-      nik,
-      username,
-      nama,
-      email,
-      password,
-      role,
-    })
-    navigate('/dashboard')
+
+    try {
+      const user = await register({
+        nik: cleanNik,
+        username: cleanUsername,
+        nama: cleanNama,
+        email: cleanEmail,
+        password,
+      })
+      navigate(getDefaultRouteForRole(user.role), { replace: true })
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Gagal mendaftarkan akun.'))
+    }
   }
 
   return (
     <MobileShell bgWhite>
-      <MobileHeader title="Daftar Akun Admin" backTo="/login" />
+      <MobileHeader title="Daftar Akun" backTo="/login" />
 
       <div className="flex-1 flex flex-col justify-between px-6 pt-6 pb-8 overflow-y-auto">
         <div>
@@ -59,10 +75,12 @@ export function RegisterPage() {
             <input
               type="text"
               inputMode="numeric"
+              maxLength={16}
               value={nik}
               onChange={(e) => setNik(e.target.value)}
-              placeholder="NIK (Sesuai KTP)"
-              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 transition"
+              placeholder="NIK (16 digit sesuai KTP)"
+              disabled={isRegistering}
+              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
             />
 
             <input
@@ -70,32 +88,39 @@ export function RegisterPage() {
               value={nama}
               onChange={(e) => setNama(e.target.value)}
               placeholder="Nama Lengkap"
-              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 transition"
+              disabled={isRegistering}
+              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
             />
 
             <input
               type="text"
+              autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Username"
-              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 transition"
+              disabled={isRegistering}
+              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
             />
 
             <input
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email"
-              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 transition"
+              disabled={isRegistering}
+              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
             />
 
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password / Kata sandi"
-                className="w-full h-11 px-3.5 pr-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 transition"
+                placeholder="Password / Kata sandi (min. 8 karakter)"
+                disabled={isRegistering}
+                className="w-full h-11 px-3.5 pr-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
               />
               <button
                 type="button"
@@ -111,23 +136,13 @@ export function RegisterPage() {
               </button>
             </div>
 
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
-              aria-label="Peran Akun"
-              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 transition"
-            >
-              <option value="ADMIN">Role: Admin</option>
-              <option value="STAFF">Role: Staff</option>
-              <option value="OWNER">Role: Owner</option>
-            </select>
-
             <div className="pt-1">
               <button
                 type="submit"
-                className="w-full h-11 rounded-lg bg-[#1D74F5] hover:bg-[#1663D6] active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition"
+                disabled={isRegistering}
+                className="w-full h-11 rounded-lg bg-[#1D74F5] hover:bg-[#1663D6] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-sm transition"
               >
-                Daftar Sekarang
+                {isRegistering ? 'Mendaftarkan...' : 'Daftar Sekarang'}
               </button>
             </div>
           </form>

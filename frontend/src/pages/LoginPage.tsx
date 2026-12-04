@@ -1,33 +1,55 @@
 import { Eye, EyeOff, SquareUserRound } from 'lucide-react'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import bppLogo from '../assets/BPP Consultant Logo.png'
 import { MobileShell } from '../components/MobileShell'
-import { useScheduling } from '../context/schedulingStore'
+import {
+  canRoleAccessPath,
+  getDefaultRouteForRole,
+  useAuth,
+} from '../context/authStore'
+import { getApiErrorMessage } from '../services/apiClient'
+
+interface LocationState {
+  from?: {
+    pathname?: string
+  }
+}
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const { login } = useScheduling()
+  const location = useLocation()
+  const { login, isLoggingIn } = useAuth()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
 
-  const handleSubmit = (e: SubmitEvent) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!username.trim()) {
-      setError('Masukkan username atau email terlebih dahulu.')
+      setError('Masukkan username terlebih dahulu.')
       return
     }
-    if (!password.trim()) {
+    if (!password) {
       setError('Masukkan password / kata sandi.')
       return
     }
     setError('')
-    login(username, password)
-    navigate('/dashboard')
+
+    try {
+      const user = await login({ username, password })
+      const fromPath = (location.state as LocationState | null)?.from?.pathname
+      const targetPath =
+        fromPath && canRoleAccessPath(user.role, fromPath)
+          ? fromPath
+          : getDefaultRouteForRole(user.role)
+      navigate(targetPath, { replace: true })
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Username atau password tidak valid.'))
+    }
   }
 
   return (
@@ -63,20 +85,24 @@ export function LoginPage() {
               <SquareUserRound className="w-4.5 h-4.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
+                autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Username / Email"
-                className="w-full h-11 pl-10 pr-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 transition"
+                placeholder="Username"
+                disabled={isLoggingIn}
+                className="w-full h-11 pl-10 pr-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
               />
             </div>
 
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Password / Kata sandi"
-                className="w-full h-11 px-3.5 pr-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 transition"
+                disabled={isLoggingIn}
+                className="w-full h-11 px-3.5 pr-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
               />
               <button
                 type="button"
@@ -94,9 +120,10 @@ export function LoginPage() {
 
             <button
               type="submit"
-              className="w-full h-11 mt-1 rounded-lg bg-[#1D74F5] hover:bg-[#1663D6] active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition"
+              disabled={isLoggingIn}
+              className="w-full h-11 mt-1 rounded-lg bg-[#1D74F5] hover:bg-[#1663D6] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-sm transition"
             >
-              Masuk Sekarang
+              {isLoggingIn ? 'Memproses...' : 'Masuk Sekarang'}
             </button>
           </form>
         </div>

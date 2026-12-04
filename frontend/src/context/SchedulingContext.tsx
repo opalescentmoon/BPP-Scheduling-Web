@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   INITIAL_AVAILABILITIES,
@@ -7,7 +7,6 @@ import {
   INITIAL_ROOMS,
   INITIAL_SCHEDULES,
   INITIAL_SERVICES,
-  INITIAL_USER,
 } from '../services/schedulingService'
 import type {
   Availability,
@@ -21,11 +20,18 @@ import type {
   Service,
   User,
 } from '../types/scheduling'
+import { useAuth } from './authStore'
 import { SchedulingContext } from './schedulingStore'
 
 // mockup data, when backend is done, replace with ([])
 export function SchedulingProvider({ children }: { children: ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<User | null>(INITIAL_USER)
+  const {
+    user: currentUser,
+    isLoading: isAuthLoading,
+    login: authLogin,
+    register: authRegister,
+    logout: authLogout,
+  } = useAuth()
   const [darkMode, setDarkMode] = useState(false)
 
   const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS)
@@ -48,14 +54,9 @@ export function SchedulingProvider({ children }: { children: ReactNode }) {
     }
   }, [darkMode])
 
-  // checks session
-  useEffect(() => {
-
-  }, [])
-
   // checks schedules, rooms, and services from backend when user is logged in
   useEffect(() => {
-
+    if (!currentUser) return
   }, [currentUser])
 
   const schedules = useMemo<ScheduleWithRelations[]>(() => {
@@ -93,41 +94,23 @@ export function SchedulingProvider({ children }: { children: ReactNode }) {
     return completed.length > 0 ? completed[completed.length - 1] : null
   }, [schedules])
 
-  // temporary, will update w/ API call buat nnti backend
-  const login = (username: string, _password: string): boolean => {
-    const trimmed = username.trim()
-    if (!trimmed) return false
-    setCurrentUser((prev) => ({
-      id: prev?.id ?? 1,
-      username: trimmed,
-      nama:
-        trimmed.toLowerCase() === 'adisusanto' ||
-        trimmed.toLowerCase().includes('adi')
-          ? 'Adi Susanto'
-          : prev?.nama ?? trimmed,
-      role: prev?.role ?? 'ADMIN',
-      nik: prev?.nik ?? '3174051209950001',
-      email: prev?.email ?? `${trimmed}@bppconsultant.id`,
-    }))
-    return true
-  }
+  const login = useCallback(
+    async (username: string, password: string): Promise<User> => {
+      return authLogin({ username, password })
+    },
+    [authLogin],
+  )
 
-  // same as login
-  const register = (payload: RegisterPayload) => {
-    setCurrentUser({
-      id: Date.now(),
-      username: payload.username.trim() || 'adminbpp',
-      nama: payload.nama.trim() || 'Admin BPP',
-      role: payload.role,
-      nik: payload.nik.trim(),
-      email: payload.email.trim(),
-    })
-  }
+  const register = useCallback(
+    async (payload: RegisterPayload): Promise<User> => {
+      return authRegister(payload)
+    },
+    [authRegister],
+  )
 
-// same as login
-  const logout = () => {
-    setCurrentUser(null)
-  }
+  const logout = useCallback(async (): Promise<void> => {
+    await authLogout()
+  }, [authLogout])
 
   // temporary placeholder, nnti delete kl udh ad backend
   const ensureClientByName = (name: string): Client => {
@@ -209,6 +192,7 @@ export function SchedulingProvider({ children }: { children: ReactNode }) {
     <SchedulingContext.Provider
       value={{
         currentUser,
+        isAuthLoading,
         darkMode,
         clients,
         professions,

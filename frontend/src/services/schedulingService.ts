@@ -8,11 +8,10 @@ import type {
   Room,
   Schedule,
   Service,
-  User,
 } from '../types/scheduling'
+import { API_BASE_URL } from './apiClient'
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:3000'
+export { API_BASE_URL }
 
 export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'Admin BPP Consultant',
@@ -37,15 +36,6 @@ export const KEAHLIAN_LABELS: Record<Keahlian, string> = {
 
 
 //mockup data (INITIAL_*), remove kl dah ada mockup data seed di backend
-export const INITIAL_USER: User = {
-  id: 1,
-  username: 'adisusanto',
-  nama: 'Adi Susanto',
-  role: 'ADMIN',
-  nik: '3174051209950001',
-  email: 'adi.susanto@bppconsultant.id',
-}
-
 export const INITIAL_PROFESSIONS: Profession[] = [
   {
     id: 1,

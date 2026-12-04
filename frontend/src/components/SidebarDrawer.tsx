@@ -1,11 +1,39 @@
 import { ClipboardList, Home, LogOut, Settings } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { getDefaultRouteForRole } from '../context/authStore'
 import { useScheduling } from '../context/schedulingStore'
 import { ROLE_LABELS } from '../services/schedulingService'
+import { Role } from '../types/scheduling'
 
 interface SidebarDrawerProps {
   open: boolean
   onClose: () => void
+}
+
+function getMenuItemsForRole(role: Role | undefined) {
+  if (role === Role.STAFF) {
+    return [
+      { label: 'Beranda', path: '/staff', icon: Home },
+      { label: 'Riwayat Layanan', path: '/staff/history', icon: ClipboardList },
+      { label: 'Pengaturan', path: '/staff/settings', icon: Settings },
+    ]
+  }
+  if (role === Role.OWNER) {
+    return [
+      { label: 'Beranda', path: '/owner', icon: Home },
+      { label: 'Riwayat Layanan', path: '/owner/history', icon: ClipboardList },
+      { label: 'Pengaturan', path: '/owner/settings', icon: Settings },
+    ]
+  }
+  return [
+    {
+      label: 'Beranda',
+      path: role ? getDefaultRouteForRole(role) : '/dashboard',
+      icon: Home,
+    },
+    { label: 'Riwayat Layanan', path: '/history', icon: ClipboardList },
+    { label: 'Pengaturan', path: '/settings', icon: Settings },
+  ]
 }
 
 export function SidebarDrawer({ open, onClose }: SidebarDrawerProps) {
@@ -13,27 +41,21 @@ export function SidebarDrawer({ open, onClose }: SidebarDrawerProps) {
   const location = useLocation()
   const { currentUser, logout } = useScheduling()
 
-  const displayName = currentUser?.nama ?? 'Adi Susanto'
-  const roleLabel = currentUser
-    ? ROLE_LABELS[currentUser.role]
-    : 'Admin BPP Consultant'
-  const initial = displayName.trim().charAt(0).toUpperCase() || 'A'
+  const displayName = currentUser?.nama ?? 'Pengguna'
+  const roleLabel = currentUser ? ROLE_LABELS[currentUser.role] : ''
+  const initial = displayName.trim().charAt(0).toUpperCase() || 'U'
 
-  const menuItems = [
-    { label: 'Beranda', path: '/dashboard', icon: Home },
-    { label: 'Riwayat Layanan', path: '/history', icon: ClipboardList },
-    { label: 'Pengaturan', path: '/settings', icon: Settings },
-  ]
+  const menuItems = getMenuItemsForRole(currentUser?.role)
 
   const handleNav = (path: string) => {
     onClose()
     navigate(path)
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     onClose()
-    logout()
-    navigate('/login')
+    await logout()
+    navigate('/login', { replace: true })
   }
 
   return (

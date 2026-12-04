@@ -682,6 +682,13 @@
           },
           "Users": {
             "fields": {
+              "email": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -694,6 +701,16 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "nik": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 16
+                  }
                 }
               },
               "password": {
@@ -727,11 +744,17 @@
             "relations": {},
             "storage": {
               "fields": {
+                "email": {
+                  "column": "email"
+                },
                 "id": {
                   "column": "id"
                 },
                 "nama": {
                   "column": "nama"
+                },
+                "nik": {
+                  "column": "nik"
                 },
                 "password": {
                   "column": "password"
@@ -1373,6 +1396,11 @@
                 }
               ],
               "columns": {
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -1386,6 +1414,14 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "nik": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 16
+                  }
                 },
                 "password": {
                   "codecId": "pg/text@1",
@@ -1424,7 +1460,12 @@
                 },
                 {
                   "columns": [
-                    "nama"
+                    "nik"
+                  ]
+                },
+                {
+                  "columns": [
+                    "email"
                   ]
                 }
               ]
@@ -1464,7 +1505,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "97efecb6ebf47423c75069571d9f077f4c35b5ca7af71524ececec2cb5f07185"
+    "storageHash": "4f9af1f4405eafeefde48a20110c0d48cd687372478aea029870842c1da7af90"
   },
   "execution": {
     "executionHash": "d37254801897a81bad750846a7c2a791ad00a91be18e40baa29dac9c4964e121",

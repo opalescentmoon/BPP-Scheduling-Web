@@ -1,6 +1,12 @@
 // referensi buat front end: nnti ngikutin di database/backend kl ada perubahan 
 
-export type Role = 'ADMIN' | 'OWNER' | 'STAFF'
+export const Role = {
+  ADMIN: 'ADMIN',
+  OWNER: 'OWNER',
+  STAFF: 'STAFF',
+} as const
+
+export type Role = (typeof Role)[keyof typeof Role]
 
 export type Profesi = 'ADMIN' | 'OWNER' | 'TERAPIS' | 'PSIKOLOG'
 
@@ -14,10 +20,15 @@ export type Keahlian =
 export interface User {
   id: number
   username: string
+  nik: string
+  email: string
   nama: string
   role: Role
-  nik?: string
-  email?: string
+}
+
+export interface LoginPayload {
+  username: string
+  password: string
 }
 
 export interface RegisterPayload {
@@ -26,7 +37,11 @@ export interface RegisterPayload {
   nama: string
   email: string
   password: string
-  role: Role
+}
+
+export interface AuthResponse {
+  user: User
+  accessToken: string
 }
 
 export interface Profession {
@@ -93,4 +108,44 @@ export interface ScheduleFormInput {
   waktuMulai: string
   waktuSelesai: string
   status: boolean
+}
+
+export interface AvailabilityFormInput {
+  tanggalMulai: string
+  tanggalSelesai: string
+  waktuMulai: string
+  waktuSelesai: string
+  status: boolean
+  keterangan: string
+}
+
+export interface StaffAvailabilityEntry {
+  id: number
+  tanggalMulai: string
+  tanggalSelesai: string
+  waktuMulai: string
+  waktuSelesai: string
+  status: boolean
+  keterangan: string
+}
+
+export interface ScheduleChangeSnapshot {
+  tanggal: string
+  waktuMulai: string
+  waktuSelesai: string
+  ruangan: string
+}
+
+export interface ScheduleLog {
+  id: number
+  scheduleId: number
+  userId: number
+  aktivitas: string
+  dataSebelum: string | ScheduleChangeSnapshot
+  dataSesudah: string | ScheduleChangeSnapshot
+  waktuPerubahan: string
+  client?: Client
+  profession?: Profession
+  changedBy?: Pick<User, 'id' | 'nama' | 'role'>
+  scheduleStatus?: 'SELESAI' | 'BELUM_SELESAI' | 'DIBATALKAN'
 }

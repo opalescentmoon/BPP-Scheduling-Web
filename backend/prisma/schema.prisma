@@ -24,7 +24,9 @@ enum Keahlian{
 model Users {
   id                Int                @id @default(autoincrement())
   username          String             @unique
-  nama              String             @unique
+  nik               Varchar(16)        @unique
+  email             String             @unique
+  nama              String
   password          String
   role              Role       
   
@@ -104,7 +106,7 @@ model Logs{
   aktivitas         String
   dataSebelum       Text
   dataSesudah       Text
-  waktuPerubahan    DateTime          @default(now()) @onCreate(now()
+  waktuPerubahan    DateTime          @default(now()) @onCreate(now())
 
   @@rls
 }

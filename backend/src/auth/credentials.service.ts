@@ -1,41 +1,108 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { PasswordHasher } from '@nestjs/authentication';
+import bcrypt from 'bcrypt';
 import type { User } from '../users/user.js';
-import { UsersRepository } from '../users/users.repository.js';
+import {
+  extractUniqueUserField,
+  isUniqueConstraintError,
+  type UniqueUserField,
+  UsersRepository,
+} from '../users/users.repository.js';
+
+const BCRYPT_ROUNDS = 12;
+
+export interface RegisterUserInput {
+  username: string;
+  nik: string;
+  email: string;
+  nama: string;
+  password: string;
+}
+
+const UNIQUE_CONFLICT_MESSAGES: Record<UniqueUserField, string> = {
+  username: 'Username sudah digunakan',
+  nik: 'NIK sudah terdaftar',
+  email: 'Email sudah terdaftar',
+};
 
 @Injectable()
 export class CredentialsService {
-    constructor(
-        private readonly usersRepository: UsersRepository,
-        private readonly passwordHasher: PasswordHasher
-    ) {}
+  private dummyHashPromise: Promise<string> | null = null;
 
-    async register(username: string, nama: string, password: string): Promise<User>{
-      const taken = await this.usersRepository.findTakenField(username, nama);
-      if (taken === 'username') {
-        throw new ConflictException('Username sudah digunakan');
-      }
-      if (taken === 'nama'){
-        throw new ConflictException('Nama sudah terdaftar');
-      }
-      return this.usersRepository.create({
-        username,
-        nama,
-        passwordHash: await this.passwordHasher.hash(password),
-      });
+  constructor(private readonly usersRepository: UsersRepository) {}
+
+  async register(input: RegisterUserInput): Promise<User> {
+    const username = input.username.trim();
+    const nik = input.nik.trim();
+    const email = input.email.trim().toLowerCase();
+    const nama = input.nama.trim();
+
+    const taken = await this.usersRepository.findTakenField({
+      username,
+      nik,
+      email,
+    });
+    if (taken) {
+      throw new ConflictException(UNIQUE_CONFLICT_MESSAGES[taken]);
     }
 
-    async verify(username: string, password: string): Promise<User | null> {
-      const found = await this.usersRepository.findCredentials(username);
-      //w no acc, verify checks a dummy hash so the response time doesnt reveal which usernames exist
-      const valid = await this.passwordHasher.verify(password, found?.passwordHash);
-      if (!valid || !found){
-        return null;
+    const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+    try {
+      return await this.usersRepository.create({
+        username,
+        nik,
+        email,
+        nama,
+        passwordHash,
+      });
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        const conflictField = extractUniqueUserField(error);
+        throw new ConflictException(
+          conflictField
+            ? UNIQUE_CONFLICT_MESSAGES[conflictField]
+            : 'Data akun sudah terdaftar',
+        );
       }
-      //if the hashing setting changed since this hash was stored, upgrade it now while we have the plain password
-      if (this.passwordHasher.needsRehash(found.passwordHash)){
-        await this.usersRepository.updatePasswordHash(found.user.id, await this.passwordHasher.hash(password));
-      }
-      return found.user;
+      throw error;
     }
   }
+
+  async verify(username: string, password: string): Promise<User | null> {
+    const found = await this.usersRepository.findCredentials(username);
+    // Always run bcrypt.compare against a dummy hash when user is missing
+    // so response timing does not leak whether a username exists.
+    const targetHash = found?.passwordHash ?? (await this.getDummyHash());
+    const valid = await bcrypt.compare(password, targetHash);
+
+    if (!valid || !found) {
+      return null;
+    }
+
+    if (this.needsRehash(found.passwordHash)) {
+      const upgradedHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+      await this.usersRepository.updatePasswordHash(
+        String(found.user.id),
+        upgradedHash,
+      );
+    }
+
+    return found.user;
+  }
+
+  private getDummyHash(): Promise<string> {
+    this.dummyHashPromise ??= bcrypt.hash(
+      // ini bisa diganti jadi apa bebas
+      'dummy-password-for-timing-protection',
+      BCRYPT_ROUNDS,
+    );
+    return this.dummyHashPromise;
+  }
+
+  private needsRehash(hash: string): boolean {
+    try {
+      return bcrypt.getRounds(hash) < BCRYPT_ROUNDS;
+    } catch {
+      return false;
+    }
+  }
+}

@@ -14,6 +14,7 @@ import type {
 
 export interface SchedulingContextValue {
   currentUser: User | null
+  isAuthLoading: boolean
   darkMode: boolean
   clients: Client[]
   professions: Profession[]
@@ -24,9 +25,9 @@ export interface SchedulingContextValue {
   upcomingSchedule: ScheduleWithRelations | null
   lastCompletedSchedule: ScheduleWithRelations | null
   lastCancelledSchedule: ScheduleWithRelations | null
-  login: (username: string, password: string) => boolean
-  register: (payload: RegisterPayload) => void
-  logout: () => void
+  login: (username: string, password: string) => Promise<User>
+  register: (payload: RegisterPayload) => Promise<User>
+  logout: () => Promise<void>
   setDarkMode: (enabled: boolean) => void
   createSchedule: (input: ScheduleFormInput) => Schedule
   updateSchedule: (id: number, input: ScheduleFormInput) => void
