@@ -1,5 +1,8 @@
-import type {
+﻿import type {
   ScheduleChangeSnapshot,
+  UpdateEmailPayload,
+  UpdatePasswordPayload,
+  UpdateProfilePayload,
   User,
 } from '../types/scheduling'
 import { apiClient } from './apiClient'
@@ -7,6 +10,9 @@ import { formatIndonesianFullDate, formatShortDate } from './schedulingService'
 
 export const USER_ENDPOINTS = {
   me: '/me',
+  profile: '/users/me/profile',
+  email: '/users/me/email',
+  password: '/users/me/password',
 } as const
 
 /**
@@ -15,6 +21,33 @@ export const USER_ENDPOINTS = {
 export async function fetchUserProfile(): Promise<User> {
   const { data } = await apiClient.get<User>(USER_ENDPOINTS.me)
   return data
+}
+
+/** Updates nama / username (no current password required). */
+export async function updateProfile(
+  payload: UpdateProfilePayload,
+): Promise<User> {
+  const { data } = await apiClient.patch<{ user: User }>(
+    USER_ENDPOINTS.profile,
+    { nama: payload.nama.trim(), username: payload.username.trim() },
+  )
+  return data.user
+}
+
+/** Changes email; verified with the current password. */
+export async function updateEmail(payload: UpdateEmailPayload): Promise<User> {
+  const { data } = await apiClient.patch<{ user: User }>(USER_ENDPOINTS.email, {
+    email: payload.email.trim().toLowerCase(),
+    currentPassword: payload.currentPassword,
+  })
+  return data.user
+}
+
+/** Changes password; verified with the current password. */
+export async function updatePassword(
+  payload: UpdatePasswordPayload,
+): Promise<void> {
+  await apiClient.patch(USER_ENDPOINTS.password, payload)
 }
 
 /**
@@ -59,3 +92,4 @@ export function formatDateRangeLabel(
   }
   return `${formatShortDate(startIso, false)} - ${formatShortDate(endIso, true)}`
 }
+

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'4f9af1f4405eafeefde48a20110c0d48cd687372478aea029870842c1da7af90'>;
+  StorageHashBase<'9148b60de0d2da80a9a12eb3d6bc7348e5161c30d962b45028d36e20e050ab43'>;
 export type ExecutionHash =
   ExecutionHashBase<'d37254801897a81bad750846a7c2a791ad00a91be18e40baa29dac9c4964e121'>;
 export type ProfileHash =
@@ -436,7 +436,8 @@ export namespace Models {
     password: FieldOutputTypes['public']['Users']['password'];
     role: FieldOutputTypes['public']['Users']['role'];
     username: FieldOutputTypes['public']['Users']['username'];
-    readonly [RelationKeys]?: never;
+    profession: public_Professions | null;
+    readonly [RelationKeys]?: 'profession';
   };
 }
 
@@ -699,15 +700,8 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['nama'] }];
-              indexes: readonly [
-                {
-                  readonly name: 'Professions_userId_idx_a489d58a';
-                  readonly prefix: 'Professions_userId_idx';
-                  readonly columns: readonly ['userId'];
-                  readonly unique: false;
-                },
-              ];
+              uniques: readonly [{ readonly columns: readonly ['userId'] }];
+              indexes: readonly [];
               foreignKeys: readonly [
                 {
                   readonly source: {
@@ -1443,7 +1437,20 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
-            readonly relations: Record<string, never>;
+            readonly relations: {
+              readonly profession: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Professions';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+            };
             readonly storage: {
               readonly table: 'Users';
               readonly namespaceId: 'public';

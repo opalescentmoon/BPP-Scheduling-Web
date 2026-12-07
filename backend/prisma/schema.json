@@ -741,7 +741,24 @@
                 }
               }
             },
-            "relations": {},
+            "relations": {
+              "profession": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "Professions",
+                  "namespace": "public"
+                }
+              }
+            },
             "storage": {
               "fields": {
                 "email": {
@@ -1105,8 +1122,11 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "Professions_userId_idx_a489d58a"
+                    "unique": [
+                      "userId"
+                    ]
                   },
+                  "onDelete": "cascade",
                   "source": {
                     "columns": [
                       "userId"
@@ -1123,16 +1143,7 @@
                   }
                 }
               ],
-              "indexes": [
-                {
-                  "columns": [
-                    "userId"
-                  ],
-                  "name": "Professions_userId_idx_a489d58a",
-                  "prefix": "Professions_userId_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -1141,7 +1152,7 @@
               "uniques": [
                 {
                   "columns": [
-                    "nama"
+                    "userId"
                   ]
                 }
               ]
@@ -1505,7 +1516,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4f9af1f4405eafeefde48a20110c0d48cd687372478aea029870842c1da7af90"
+    "storageHash": "9148b60de0d2da80a9a12eb3d6bc7348e5161c30d962b45028d36e20e050ab43"
   },
   "execution": {
     "executionHash": "d37254801897a81bad750846a7c2a791ad00a91be18e40baa29dac9c4964e121",

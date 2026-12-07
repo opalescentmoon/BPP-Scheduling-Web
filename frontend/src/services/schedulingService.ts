@@ -1,14 +1,16 @@
-import type {
+﻿import type {
   Availability,
   Client,
-  Keahlian,
-  Profesi,
   Profession,
   Role,
   Room,
   Schedule,
   Service,
 } from '../types/scheduling'
+import {
+  BIDANG_KEAHLIAN_LABELS,
+  JENIS_PROFESI_LABELS,
+} from '../constants/professionLabels'
 import { API_BASE_URL } from './apiClient'
 
 export { API_BASE_URL }
@@ -19,20 +21,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   STAFF: 'Staff BPP Consultant',
 }
 
-export const PROFESI_LABELS: Record<Profesi, string> = {
-  ADMIN: 'Admin',
-  OWNER: 'Owner',
-  TERAPIS: 'Terapis',
-  PSIKOLOG: 'Psikolog',
-}
-
-export const KEAHLIAN_LABELS: Record<Keahlian, string> = {
-  TERAPIS_PERILAKU: 'Terapis Perilaku',
-  TERAPIS_PEDAGOGI: 'Terapis Pedagogi',
-  PSIKOLOG_PENDIDIKAN: 'Psikolog Pendidikan',
-  PSIKOLOG_KLINIS_ANAK_DAN_REMAJA: 'Psikolog Klinis Anak & Remaja',
-  PSIKOLOG_REMAJA_DAN_DEWASA: 'Psikolog Remaja & Dewasa',
-}
+export const PROFESI_LABELS = JENIS_PROFESI_LABELS
+export const KEAHLIAN_LABELS = BIDANG_KEAHLIAN_LABELS
 
 
 //mockup data (INITIAL_*), remove kl dah ada mockup data seed di backend
@@ -256,3 +246,5 @@ export function formatShortDate(isoDate: string, includeYear = false): string {
 export function formatTimeRangeWIB(start: string, end: string): string {
   return `${start} WIB - ${end} WIB`
 }
+
+

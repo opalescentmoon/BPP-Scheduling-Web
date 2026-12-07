@@ -1,4 +1,4 @@
-import axios from 'axios'
+﻿import axios from 'axios'
 import type {
   AuthResponse,
   LoginPayload,
@@ -36,6 +36,8 @@ export async function signUp(payload: RegisterPayload): Promise<AuthResponse> {
     email: payload.email.trim().toLowerCase(),
     nama: payload.nama.trim(),
     password: payload.password,
+    jenisProfesi: payload.jenisProfesi,
+    bidangKeahlian: payload.bidangKeahlian,
   })
   if (data.accessToken) {
     setStoredAccessToken(data.accessToken)
@@ -68,3 +70,4 @@ export async function fetchCurrentUser(): Promise<User | null> {
     throw error
   }
 }
+

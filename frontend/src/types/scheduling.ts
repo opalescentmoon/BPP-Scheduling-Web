@@ -1,4 +1,4 @@
-// referensi buat front end: nnti ngikutin di database/backend kl ada perubahan 
+﻿// referensi buat front end: nnti ngikutin di database/backend kl ada perubahan 
 
 export const Role = {
   ADMIN: 'ADMIN',
@@ -17,6 +17,12 @@ export type Keahlian =
   | 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA'
   | 'PSIKOLOG_REMAJA_DAN_DEWASA'
 
+export interface UserProfession {
+  id: number
+  jenisProfesi: Profesi
+  bidangKeahlian: Keahlian | null
+}
+
 export interface User {
   id: number
   username: string
@@ -24,6 +30,7 @@ export interface User {
   email: string
   nama: string
   role: Role
+  profession: UserProfession | null
 }
 
 export interface LoginPayload {
@@ -37,6 +44,23 @@ export interface RegisterPayload {
   nama: string
   email: string
   password: string
+  jenisProfesi: Profesi
+  bidangKeahlian: Keahlian
+}
+
+export interface UpdateProfilePayload {
+  nama: string
+  username: string
+}
+
+export interface UpdateEmailPayload {
+  email: string
+  currentPassword: string
+}
+
+export interface UpdatePasswordPayload {
+  currentPassword: string
+  newPassword: string
 }
 
 export interface AuthResponse {
@@ -149,3 +173,4 @@ export interface ScheduleLog {
   changedBy?: Pick<User, 'id' | 'nama' | 'role'>
   scheduleStatus?: 'SELESAI' | 'BELUM_SELESAI' | 'DIBATALKAN'
 }
+

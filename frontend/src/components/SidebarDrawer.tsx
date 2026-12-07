@@ -1,8 +1,8 @@
-import { ClipboardList, Home, LogOut, Settings } from 'lucide-react'
+﻿import { ClipboardList, Home, IdCard, LogOut, Settings } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { getRoleSubtitle } from '../constants/professionLabels'
 import { getDefaultRouteForRole } from '../context/authStore'
 import { useScheduling } from '../context/schedulingStore'
-import { ROLE_LABELS } from '../services/schedulingService'
 import { Role } from '../types/scheduling'
 
 interface SidebarDrawerProps {
@@ -15,6 +15,7 @@ function getMenuItemsForRole(role: Role | undefined) {
     return [
       { label: 'Beranda', path: '/staff', icon: Home },
       { label: 'Riwayat Layanan', path: '/staff/history', icon: ClipboardList },
+      { label: 'Data Pengguna', path: '/staff/user-data', icon: IdCard },
       { label: 'Pengaturan', path: '/staff/settings', icon: Settings },
     ]
   }
@@ -22,6 +23,7 @@ function getMenuItemsForRole(role: Role | undefined) {
     return [
       { label: 'Beranda', path: '/owner', icon: Home },
       { label: 'Riwayat Layanan', path: '/owner/history', icon: ClipboardList },
+      { label: 'Data Pengguna', path: '/owner/user-data', icon: IdCard },
       { label: 'Pengaturan', path: '/owner/settings', icon: Settings },
     ]
   }
@@ -32,6 +34,7 @@ function getMenuItemsForRole(role: Role | undefined) {
       icon: Home,
     },
     { label: 'Riwayat Layanan', path: '/history', icon: ClipboardList },
+    { label: 'Data Pengguna', path: '/user-data', icon: IdCard },
     { label: 'Pengaturan', path: '/settings', icon: Settings },
   ]
 }
@@ -42,7 +45,7 @@ export function SidebarDrawer({ open, onClose }: SidebarDrawerProps) {
   const { currentUser, logout } = useScheduling()
 
   const displayName = currentUser?.nama ?? 'Pengguna'
-  const roleLabel = currentUser ? ROLE_LABELS[currentUser.role] : ''
+  const roleLabel = getRoleSubtitle(currentUser)
   const initial = displayName.trim().charAt(0).toUpperCase() || 'U'
 
   const menuItems = getMenuItemsForRole(currentUser?.role)
@@ -133,3 +136,4 @@ export function SidebarDrawer({ open, onClose }: SidebarDrawerProps) {
     </div>
   )
 }
+

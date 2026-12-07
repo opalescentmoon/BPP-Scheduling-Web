@@ -1,4 +1,4 @@
-import {
+﻿import {
   ConflictException,
   Controller,
   ForbiddenException,
@@ -93,6 +93,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: data.email,
             nama: data.nama,
             role: Role.STAFF,
+            profession: null,
           };
           stored.push({ user, passwordHash: data.passwordHash });
           return user;
@@ -113,14 +114,17 @@ describe('Authentication & Multi-Role RBAC', () => {
         email: '  Budi@Example.COM ',
         nama: 'Budi Santoso',
         password: 'secret1234',
+        jenisProfesi: 'TERAPIS',
+        bidangKeahlian: 'TERAPIS_PERILAKU',
       });
       expect(registered).toEqual({
-        id: '1',
+        id: 1,
         username: 'budi',
         nik: '3201012345678901',
         email: 'budi@example.com',
         nama: 'Budi Santoso',
         role: Role.STAFF,
+        profession: null,
       });
       expect(stored[0].passwordHash).not.toBe('secret1234');
       expect(await bcrypt.compare('secret1234', stored[0].passwordHash)).toBe(
@@ -134,6 +138,8 @@ describe('Authentication & Multi-Role RBAC', () => {
         email: 'budi2@example.com',
         nama: 'Budi Santoso',
         password: 'secret1234',
+        jenisProfesi: 'TERAPIS',
+        bidangKeahlian: 'TERAPIS_PERILAKU',
       });
       expect(sameNameUser.nama).toBe('Budi Santoso');
 
@@ -145,6 +151,8 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: 'other@example.com',
           nama: 'Other Name',
           password: 'secret1234',
+          jenisProfesi: 'TERAPIS',
+          bidangKeahlian: 'TERAPIS_PERILAKU',
         }),
       ).rejects.toThrow(new ConflictException('Username sudah digunakan'));
 
@@ -156,6 +164,8 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: 'other@example.com',
           nama: 'Other Name',
           password: 'secret1234',
+          jenisProfesi: 'TERAPIS',
+          bidangKeahlian: 'TERAPIS_PERILAKU',
         }),
       ).rejects.toThrow(new ConflictException('NIK sudah terdaftar'));
 
@@ -167,6 +177,8 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: 'BUDI@example.com',
           nama: 'Other Name',
           password: 'secret1234',
+          jenisProfesi: 'TERAPIS',
+          bidangKeahlian: 'TERAPIS_PERILAKU',
         }),
       ).rejects.toThrow(new ConflictException('Email sudah terdaftar'));
 
@@ -202,6 +214,8 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: 'race1@example.com',
           nama: 'Race One',
           password: 'secret1234',
+          jenisProfesi: 'TERAPIS',
+          bidangKeahlian: 'TERAPIS_PERILAKU',
         }),
       ).rejects.toThrow(new ConflictException('NIK sudah terdaftar'));
 
@@ -212,6 +226,8 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: 'race2@example.com',
           nama: 'Race Two',
           password: 'secret1234',
+          jenisProfesi: 'TERAPIS',
+          bidangKeahlian: 'TERAPIS_PERILAKU',
         }),
       ).rejects.toThrow(new ConflictException('Email sudah terdaftar'));
     });
@@ -226,9 +242,10 @@ describe('Authentication & Multi-Role RBAC', () => {
         email: 'owner1@example.com',
         nama: 'Owner Satu',
         role: Role.OWNER,
+        profession: null,
       };
       const usersRepository = {
-        findById: vi.fn(async (id: string) => (id === '42' ? user : null)),
+        findById: vi.fn(async (id: number) => (id === 42 ? user : null)),
       } as unknown as UsersRepository;
       const configService = {
         get: vi.fn(() => 'test-secret'),
@@ -245,6 +262,7 @@ describe('Authentication & Multi-Role RBAC', () => {
         sub: 42,
         username: 'owner1',
         role: Role.OWNER,
+        profession: null,
         jti: 'token-123',
         exp: Math.floor(Date.now() / 1000) + 3600,
       };
@@ -285,6 +303,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'staff@example.com',
             nama: 'Staff',
             role: Role.STAFF,
+            profession: null,
           }),
         ),
       ).toBe(true);
@@ -305,6 +324,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'admin@example.com',
             nama: 'Admin',
             role: Role.ADMIN,
+            profession: null,
           }),
         ),
       ).toBe(true);
@@ -318,6 +338,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'owner@example.com',
             nama: 'Owner',
             role: Role.OWNER,
+            profession: null,
           }),
         ),
       ).toBe(true);
@@ -331,6 +352,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'staff@example.com',
             nama: 'Staff',
             role: Role.STAFF,
+            profession: null,
           }),
         ),
       ).toThrow(ForbiddenException);
@@ -366,6 +388,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'admin@bpp.test',
             nama: 'Admin BPP',
             role: Role.ADMIN,
+            profession: null,
           },
           passwordHash,
         },
@@ -377,6 +400,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'owner@bpp.test',
             nama: 'Owner BPP',
             role: Role.OWNER,
+            profession: null,
           },
           passwordHash,
         },
@@ -388,6 +412,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'staff@bpp.test',
             nama: 'Staff BPP',
             role: Role.STAFF,
+            profession: null,
           },
           passwordHash,
         },
@@ -411,6 +436,7 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: data.email,
           nama: data.nama,
           role: data.role ?? Role.STAFF,
+          profession: { id: 1, ...data.profession },
         })),
         updatePasswordHash: vi.fn(async () => undefined),
       };
@@ -458,6 +484,8 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: 'newstaff@bpp.test',
           nama: 'New Staff',
           password: 'password123',
+          jenisProfesi: 'PSIKOLOG',
+          bidangKeahlian: 'PSIKOLOG_PENDIDIKAN',
         })
         .expect(400);
       expect(invalidNikRes.body.message).toContain('NIK must be 16 digits');
@@ -471,6 +499,8 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: 'not-an-email',
           nama: 'New Staff',
           password: 'password123',
+          jenisProfesi: 'PSIKOLOG',
+          bidangKeahlian: 'PSIKOLOG_PENDIDIKAN',
         })
         .expect(400);
 
@@ -483,6 +513,8 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: '  NewStaff@BPP.Test ',
           nama: 'New Staff',
           password: 'password123',
+          jenisProfesi: 'PSIKOLOG',
+          bidangKeahlian: 'PSIKOLOG_PENDIDIKAN',
         })
         .expect(201);
 
@@ -493,6 +525,11 @@ describe('Authentication & Multi-Role RBAC', () => {
         email: 'newstaff@bpp.test',
         nama: 'New Staff',
         role: Role.STAFF,
+        profession: {
+          id: 1,
+          jenisProfesi: 'PSIKOLOG',
+          bidangKeahlian: 'PSIKOLOG_PENDIDIKAN',
+        },
       });
       expect(typeof signUpRes.body.accessToken).toBe('string');
       expect(mockUsersRepository.create).toHaveBeenCalledWith(
@@ -602,3 +639,6 @@ describe('Authentication & Multi-Role RBAC', () => {
     });
   });
 });
+
+
+

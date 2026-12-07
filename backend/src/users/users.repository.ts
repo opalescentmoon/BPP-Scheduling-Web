@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
+﻿import { Injectable } from '@nestjs/common';
 import { db } from '../../prisma/db.js';
-import type { Role, User } from './user.js';
+import type { Keahlian, Profesi, Role, User, UserProfession } from './user.js';
 
 export type UniqueUserField = 'username' | 'nik' | 'email';
 
@@ -11,6 +11,10 @@ export interface CreateUserInput {
   nama: string;
   passwordHash: string;
   role?: Role;
+  profession: {
+    jenisProfesi: Profesi;
+    bidangKeahlian: Keahlian | null;
+  };
 }
 
 interface UniqueErrorLike {
@@ -97,16 +101,41 @@ export function extractUniqueUserField(error: unknown): UniqueUserField | null {
   return null;
 }
 
+interface UserRow {
+  id: number;
+  username: string;
+  nik: string;
+  email: string;
+  nama: string;
+  role: string;
+}
+
+interface ProfessionRow {
+  id: number;
+  jenisProfesi: string;
+  bidangKeahlian: string | null;
+}
+
 @Injectable()
 export class UsersRepository {
-  /** Find user by id; returns null when there is none. */
+  /** Find user (with profession) by id; returns null when there is none. */
   async findById(id: number): Promise<User | null> {
     const userId = Number(id);
     if (!Number.isInteger(userId)) {
       return null;
     }
     const row = await db.orm.public.Users.where({ id: userId }).first();
-    return row ? toUser(row) : null;
+    if (!row) {
+      return null;
+    }
+    return toUser(row, await this.findProfession(row.id));
+  }
+
+  private async findProfession(userId: number): Promise<ProfessionRow | null> {
+    const row = await db.orm.public.Professions.where({
+      userId: Number(userId),
+    }).first();
+    return row ?? null;
   }
 
   // For password sign-in only: user + stored password hash
@@ -116,7 +145,19 @@ export class UsersRepository {
     const row = await db.orm.public.Users.where({
       username: username.trim(),
     }).first();
-    return row ? { user: toUser(row), passwordHash: row.password } : null;
+    if (!row) {
+      return null;
+    }
+    return {
+      user: toUser(row, await this.findProfession(row.id)),
+      passwordHash: row.password,
+    };
+  }
+
+  /** Stored password hash for a user id (used to verify the current password). */
+  async findPasswordHash(id: number): Promise<string | null> {
+    const row = await db.orm.public.Users.where({ id: Number(id) }).first();
+    return row ? row.password : null;
   }
 
   // Tells which unique field (username / nik / email) is already used by an account
@@ -145,16 +186,74 @@ export class UsersRepository {
     return null;
   }
 
+  /** True when `username` belongs to a different account than `excludeUserId`. */
+  async isUsernameTaken(
+    username: string,
+    excludeUserId: number,
+  ): Promise<boolean> {
+    const row = await db.orm.public.Users.where({
+      username: username.trim(),
+    }).first();
+    return Boolean(row && Number(row.id) !== Number(excludeUserId));
+  }
+
+  /** True when `email` belongs to a different account than `excludeUserId`. */
+  async isEmailTaken(email: string, excludeUserId: number): Promise<boolean> {
+    const row = await db.orm.public.Users.where({
+      email: email.trim().toLowerCase(),
+    }).first();
+    return Boolean(row && Number(row.id) !== Number(excludeUserId));
+  }
+
+  /** Creates Users + Professions atomically in a single transaction. */
   async create(data: CreateUserInput): Promise<User> {
-    const row = await db.orm.public.Users.create({
-      username: data.username.trim(),
-      nik: data.nik.trim(),
-      email: data.email.trim().toLowerCase(),
-      nama: data.nama.trim(),
-      password: data.passwordHash,
-      role: data.role ?? 'STAFF',
+    const nama = data.nama.trim();
+    return db.transaction(async (tx) => {
+      const row = await tx.orm.public.Users.create({
+        username: data.username.trim(),
+        nik: data.nik.trim(),
+        email: data.email.trim().toLowerCase(),
+        nama,
+        password: data.passwordHash,
+        role: data.role ?? 'STAFF',
+      });
+      const profession = await tx.orm.public.Professions.create({
+        userId: row.id,
+        nama,
+        jenisProfesi: data.profession.jenisProfesi,
+        bidangKeahlian: data.profession.bidangKeahlian,
+      });
+      return toUser(row, profession);
     });
-    return toUser(row);
+  }
+
+  /** Updates nama/username and keeps Professions.nama in sync atomically. */
+  async updateProfile(
+    id: number,
+    data: { nama: string; username: string },
+  ): Promise<User | null> {
+    const userId = Number(id);
+    const nama = data.nama.trim();
+    return db.transaction(async (tx) => {
+      const row = await tx.orm.public.Users.where({ id: userId }).update({
+        nama,
+        username: data.username.trim(),
+      });
+      if (!row) {
+        return null;
+      }
+      const profession = await tx.orm.public.Professions.where({
+        userId,
+      }).update({ nama });
+      return toUser(row, profession);
+    });
+  }
+
+  async updateEmail(id: number, email: string): Promise<User | null> {
+    const row = await db.orm.public.Users.where({ id: Number(id) }).update({
+      email: email.trim().toLowerCase(),
+    });
+    return row ? toUser(row, await this.findProfession(row.id)) : null;
   }
 
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
@@ -164,18 +263,18 @@ export class UsersRepository {
   }
 }
 
-const toUser = (row: {
-  id: number;
-  username: string;
-  nik: string;
-  email: string;
-  nama: string;
-  role: string;
-}): User => ({
+const toUser = (row: UserRow, profession: ProfessionRow | null): User => ({
   id: Number(row.id),
   username: row.username,
   nik: row.nik,
   email: row.email,
   nama: row.nama,
   role: row.role as Role,
+  profession: profession ? toProfession(profession) : null,
+});
+
+const toProfession = (row: ProfessionRow): UserProfession => ({
+  id: Number(row.id),
+  jenisProfesi: row.jenisProfesi as Profesi,
+  bidangKeahlian: (row.bidangKeahlian as Keahlian | null) ?? null,
 });

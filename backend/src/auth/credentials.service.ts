@@ -1,6 +1,15 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+﻿import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import bcrypt from 'bcrypt';
-import type { User } from '../users/user.js';
+import {
+  type Keahlian,
+  KEAHLIAN_BY_PROFESI,
+  REGISTRABLE_PROFESI,
+  type User,
+} from '../users/user.js';
 import {
   extractUniqueUserField,
   isUniqueConstraintError,
@@ -16,6 +25,8 @@ export interface RegisterUserInput {
   email: string;
   nama: string;
   password: string;
+  jenisProfesi: string;
+  bidangKeahlian: string | null | undefined;
 }
 
 const UNIQUE_CONFLICT_MESSAGES: Record<UniqueUserField, string> = {
@@ -36,6 +47,22 @@ export class CredentialsService {
     const email = input.email.trim().toLowerCase();
     const nama = input.nama.trim();
 
+    // Public registration is staff-only: ADMIN/OWNER professions are rejected.
+    const jenisProfesi = REGISTRABLE_PROFESI.find(
+      (p) => p === input.jenisProfesi,
+    );
+    if (!jenisProfesi) {
+      throw new BadRequestException('Jenis Profesi harus Terapis atau Psikolog');
+    }
+    const bidangKeahlian = KEAHLIAN_BY_PROFESI[jenisProfesi].find(
+      (k) => k === input.bidangKeahlian,
+    ) as Keahlian | undefined;
+    if (!bidangKeahlian) {
+      throw new BadRequestException(
+        'Bidang Keahlian tidak sesuai dengan Jenis Profesi',
+      );
+    }
+
     const taken = await this.usersRepository.findTakenField({
       username,
       nik,
@@ -53,6 +80,8 @@ export class CredentialsService {
         email,
         nama,
         passwordHash,
+        role: 'STAFF',
+        profession: { jenisProfesi, bidangKeahlian },
       });
     } catch (error) {
       if (isUniqueConstraintError(error)) {
@@ -106,3 +135,5 @@ export class CredentialsService {
     }
   }
 }
+
+

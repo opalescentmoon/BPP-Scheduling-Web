@@ -1,4 +1,4 @@
-import {
+﻿import {
   BookOpen,
   CalendarCheck2,
   CalendarClock,
@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarRangeCard } from '../../components/CalendarRangeCard'
 import { MobileShell } from '../../components/MobileShell'
+import { getRoleSubtitle } from '../../constants/professionLabels'
 import { SidebarDrawer } from '../../components/SidebarDrawer'
 import {
   DashboardCardSkeleton,
@@ -35,9 +36,7 @@ export function StaffDashboardPage() {
   const [year, setYear] = useState(() => new Date().getFullYear())
 
   const firstName = (profile?.nama ?? 'Pengguna').split(' ')[0]
-  const roleLabel = profile
-    ? ROLE_LABELS[profile.role]
-    : ROLE_LABELS[Role.STAFF]
+  const roleLabel = getRoleSubtitle(profile) || ROLE_LABELS[Role.STAFF]
 
   const upcomingSchedule = useMemo(() => {
     const pending = schedules.filter((s) => !s.status)
@@ -120,7 +119,7 @@ export function StaffDashboardPage() {
                     upcomingSchedule.waktuMulai,
                     upcomingSchedule.waktuSelesai,
                   )}{' '}
-                  • {upcomingSchedule.room.namaRuangan}
+                  â€¢ {upcomingSchedule.room.namaRuangan}
                 </p>
               </div>
             </div>
@@ -230,3 +229,4 @@ export function StaffDashboardPage() {
     </MobileShell>
   )
 }
+

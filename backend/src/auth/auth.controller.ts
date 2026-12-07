@@ -1,4 +1,4 @@
-import {
+﻿import {
   Body,
   Controller,
   Get,
@@ -36,6 +36,8 @@ export class AuthController {
       email: body.email,
       nama: body.nama,
       password: body.password,
+      jenisProfesi: body.jenisProfesi,
+      bidangKeahlian: body.bidangKeahlian,
     });
     const accessToken = await this.authService.issueAccessToken(user);
     this.authService.setAuthCookie(res, accessToken);
@@ -76,3 +78,4 @@ export class AuthController {
     return user;
   }
 }
+

@@ -29,15 +29,16 @@ model Users {
   nama              String
   password          String
   role              Role       
+  profession        Professions?
   
   @@rls    
 }
 
 model Professions {
   id                Int                @id @default(autoincrement())
-  userId            Int
-  profession_user   Users              @relation(fields:[userId], references:[id])
-  nama              String             @unique
+  userId            Int                @unique
+  profession_user   Users              @relation(fields:[userId], references:[id], onDelete: Cascade)
+  nama              String
   jenisProfesi      Profesi
   bidangKeahlian    Keahlian?        
 

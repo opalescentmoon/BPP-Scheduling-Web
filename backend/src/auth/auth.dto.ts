@@ -1,11 +1,13 @@
-import { Transform } from 'class-transformer';
+﻿import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsIn,
   IsString,
   Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { Keahlian, REGISTRABLE_PROFESI } from '../users/user.js';
 
 export class SignUpDto {
   @Transform(({ value }: { value: unknown }) =>
@@ -42,6 +44,16 @@ export class SignUpDto {
   @MinLength(8)
   @MaxLength(100)
   password!: string;
+
+  @IsIn(REGISTRABLE_PROFESI, {
+    message: 'Jenis Profesi harus Terapis atau Psikolog',
+  })
+  jenisProfesi!: (typeof REGISTRABLE_PROFESI)[number];
+
+  @IsIn(Object.values(Keahlian), {
+    message: 'Bidang Keahlian wajib dipilih dan harus valid',
+  })
+  bidangKeahlian!: Keahlian;
 }
 
 export class SignInDto {
@@ -51,3 +63,4 @@ export class SignInDto {
   @IsString()
   password!: string;
 }
+

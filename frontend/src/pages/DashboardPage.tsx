@@ -1,4 +1,4 @@
-import {
+﻿import {
   ArrowRight,
   BookOpen,
   CalendarCheck2,
@@ -14,11 +14,11 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MobileShell } from '../components/MobileShell'
 import { SidebarDrawer } from '../components/SidebarDrawer'
+import { getRoleSubtitle } from '../constants/professionLabels'
 import { useScheduling } from '../context/schedulingStore'
 import {
   formatShortDate,
   formatTimeRangeWIB,
-  ROLE_LABELS,
 } from '../services/schedulingService'
 
 export function DashboardPage() {
@@ -36,7 +36,7 @@ export function DashboardPage() {
   >('auto')
 
   const firstName = (currentUser?.nama ?? 'Pengguna').split(' ')[0]
-  const roleLabel = currentUser ? ROLE_LABELS[currentUser.role] : ''
+  const roleLabel = getRoleSubtitle(currentUser)
 
   const showPendingCard =
     viewModeOverride === 'pending'
@@ -117,12 +117,12 @@ export function DashboardPage() {
                   Dengan: {upcomingSchedule.profession.nama}
                 </p>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                  {formatShortDate(upcomingSchedule.tanggal, true)} •{' '}
+                  {formatShortDate(upcomingSchedule.tanggal, true)} â€¢{' '}
                   {formatTimeRangeWIB(
                     upcomingSchedule.waktuMulai,
                     upcomingSchedule.waktuSelesai,
                   )}{' '}
-                  • {upcomingSchedule.room.namaRuangan}
+                  â€¢ {upcomingSchedule.room.namaRuangan}
                 </p>
               </div>
             </div>
@@ -172,7 +172,7 @@ export function DashboardPage() {
                   Dengan: {activeCompleted.profession.nama}
                 </p>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                  {activeCompleted.service.namaLayanan} •{' '}
+                  {activeCompleted.service.namaLayanan} â€¢{' '}
                   {activeCompleted.room.namaRuangan}
                 </p>
               </div>
@@ -281,3 +281,4 @@ export function DashboardPage() {
     </MobileShell>
   )
 }
+

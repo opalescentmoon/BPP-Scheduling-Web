@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from 'lucide-react'
+﻿import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -6,7 +6,15 @@ import bppLogo from '../assets/BPP Consultant Logo.png'
 import { MobileHeader } from '../components/MobileHeader'
 import { MobileShell } from '../components/MobileShell'
 import { getDefaultRouteForRole, useAuth } from '../context/authStore'
+import {
+  BIDANG_KEAHLIAN_BY_PROFESI,
+  BIDANG_KEAHLIAN_LABELS,
+  JENIS_PROFESI_LABELS,
+  REGISTRABLE_PROFESI,
+  type RegistrableProfesi,
+} from '../constants/professionLabels'
 import { getApiErrorMessage } from '../services/apiClient'
+import type { Keahlian } from '../types/scheduling'
 
 export function RegisterPage() {
   const navigate = useNavigate()
@@ -17,6 +25,8 @@ export function RegisterPage() {
   const [nama, setNama] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [jenisProfesi, setJenisProfesi] = useState<RegistrableProfesi | ''>('')
+  const [bidangKeahlian, setBidangKeahlian] = useState<Keahlian | ''>('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
 
@@ -39,6 +49,14 @@ export function RegisterPage() {
       setError('Password minimal 8 karakter.')
       return
     }
+    if (!jenisProfesi) {
+      setError('Mohon pilih Jenis Profesi.')
+      return
+    }
+    if (!bidangKeahlian) {
+      setError('Mohon pilih Bidang Keahlian.')
+      return
+    }
     setError('')
 
     try {
@@ -48,6 +66,8 @@ export function RegisterPage() {
         nama: cleanNama,
         email: cleanEmail,
         password,
+        jenisProfesi,
+        bidangKeahlian,
       })
       navigate(getDefaultRouteForRole(user.role), { replace: true })
     } catch (err: unknown) {
@@ -112,6 +132,46 @@ export function RegisterPage() {
               className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
             />
 
+            <select
+              value={jenisProfesi}
+              onChange={(e) => {
+                setJenisProfesi(e.target.value as RegistrableProfesi | '')
+                setBidangKeahlian('')
+              }}
+              disabled={isRegistering}
+              required
+              aria-label="Jenis Profesi"
+              className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
+            >
+              <option value="" disabled>
+                Jenis Profesi
+              </option>
+              {REGISTRABLE_PROFESI.map((profesi) => (
+                <option key={profesi} value={profesi}>
+                  {JENIS_PROFESI_LABELS[profesi]}
+                </option>
+              ))}
+            </select>
+
+            {jenisProfesi && (
+              <select
+                value={bidangKeahlian}
+                onChange={(e) => setBidangKeahlian(e.target.value as Keahlian | '')}
+                disabled={isRegistering}
+                required
+                aria-label="Bidang Keahlian"
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5] focus:ring-2 focus:ring-[#1D74F5]/15 disabled:opacity-60 transition"
+              >
+                <option value="" disabled>
+                  Bidang Keahlian
+                </option>
+                {BIDANG_KEAHLIAN_BY_PROFESI[jenisProfesi].map((keahlian) => (
+                  <option key={keahlian} value={keahlian}>
+                    {BIDANG_KEAHLIAN_LABELS[keahlian]}
+                  </option>
+                ))}
+              </select>
+            )}
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -160,3 +220,4 @@ export function RegisterPage() {
     </MobileShell>
   )
 }
+

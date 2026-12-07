@@ -1,4 +1,4 @@
-import {
+﻿import {
   BookOpen,
   CalendarCheck2,
   ChevronRight,
@@ -16,6 +16,7 @@ import {
 } from '../../components/StateCards'
 import { useRoleSchedulesState } from '../../hooks/useDashboardData'
 import { getApiErrorMessage } from '../../services/apiClient'
+import { getRoleSubtitle } from '../../constants/professionLabels'
 import { ROLE_LABELS } from '../../services/schedulingService'
 import { Role } from '../../types/scheduling'
 
@@ -29,9 +30,7 @@ export function OwnerDashboardPage() {
   const [year, setYear] = useState(() => new Date().getFullYear())
 
   const firstName = (profile?.nama ?? 'Pengguna').split(' ')[0]
-  const roleLabel = profile
-    ? ROLE_LABELS[profile.role]
-    : ROLE_LABELS[Role.OWNER]
+  const roleLabel = getRoleSubtitle(profile) || ROLE_LABELS[Role.OWNER]
 
   const pendingCount = useMemo(
     () => schedules.filter((s) => !s.status).length,
@@ -187,3 +186,5 @@ export function OwnerDashboardPage() {
     </MobileShell>
   )
 }
+
+

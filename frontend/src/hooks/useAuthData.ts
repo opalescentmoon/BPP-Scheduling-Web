@@ -1,14 +1,21 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  fetchCurrentUser,
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchCurrentUser,
   signIn,
   signOut,
   signUp,
 } from '../services/authService'
+import {
+  updateEmail,
+  updatePassword,
+  updateProfile,
+} from '../services/userService'
 import type {
   AuthResponse,
   LoginPayload,
   RegisterPayload,
+  UpdateEmailPayload,
+  UpdatePasswordPayload,
+  UpdateProfilePayload,
   User,
 } from '../types/scheduling'
 
@@ -60,5 +67,33 @@ export function useSignOutMutation() {
         predicate: (query) => query.queryKey[0] !== 'auth',
       })
     },
+  })
+}
+
+function useSyncedUserMutation<TPayload>(
+  mutationFn: (payload: TPayload) => Promise<User>,
+) {
+  const queryClient = useQueryClient()
+
+  return useMutation<User, Error, TPayload>({
+    mutationFn,
+    onSuccess: (user) => {
+      queryClient.setQueryData(authQueryKeys.me, user)
+      queryClient.setQueryData(['user', 'me'], user)
+    },
+  })
+}
+
+export function useUpdateProfileMutation() {
+  return useSyncedUserMutation<UpdateProfilePayload>(updateProfile)
+}
+
+export function useUpdateEmailMutation() {
+  return useSyncedUserMutation<UpdateEmailPayload>(updateEmail)
+}
+
+export function useUpdatePasswordMutation() {
+  return useMutation<void, Error, UpdatePasswordPayload>({
+    mutationFn: updatePassword,
   })
 }
