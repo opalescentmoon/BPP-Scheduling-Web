@@ -7,26 +7,26 @@ import {
 } from './components/RouteGuards'
 import { AuthProvider } from './context/AuthContext'
 import { SchedulingProvider } from './context/SchedulingContext'
-import { CancelConfirmPage } from './pages/CancelConfirmPage'
-import { CancelSuccessPage } from './pages/CancelSuccessPage'
+// import { CancelConfirmPage } from './pages/CancelConfirmPage'
+// import { CancelSuccessPage } from './pages/CancelSuccessPage'
 import { DashboardPage } from './pages/DashboardPage'
-import { GuidePage } from './pages/GuidePage'
+// import { GuidePage } from './pages/GuidePage'
 import { LoginPage } from './pages/LoginPage'
-import { OwnerChangeLogsPage } from './pages/owner/OwnerChangeLogsPage'
+// import { OwnerChangeLogsPage } from './pages/owner/OwnerChangeLogsPage'
 import { OwnerDashboardPage } from './pages/owner/OwnerDashboardPage'
-import { OwnerHistoryPage } from './pages/owner/OwnerHistoryPage'
-import { OwnerScheduleCalendarPage } from './pages/owner/OwnerScheduleCalendarPage'
-import { PsychologistAvailabilityPage } from './pages/PsychologistAvailabilityPage'
+// import { OwnerHistoryPage } from './pages/owner/OwnerHistoryPage'
+// import { OwnerScheduleCalendarPage } from './pages/owner/OwnerScheduleCalendarPage'
+// import { PsychologistAvailabilityPage } from './pages/PsychologistAvailabilityPage'
 import { RegisterPage } from './pages/RegisterPage'
-import { ScheduleCalendarPage } from './pages/ScheduleCalendarPage'
-import { ScheduleFormPage } from './pages/ScheduleFormPage'
-import { ServiceHistoryPage } from './pages/ServiceHistoryPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { StaffAvailabilityPage } from './pages/staff/StaffAvailabilityPage'
+// import { ScheduleCalendarPage } from './pages/ScheduleCalendarPage'
+// import { ScheduleFormPage } from './pages/ScheduleFormPage'
+// import { ServiceHistoryPage } from './pages/ServiceHistoryPage'
+// import { SettingsPage } from './pages/SettingsPage'
+// import { StaffAvailabilityPage } from './pages/staff/StaffAvailabilityPage'
 import { StaffDashboardPage } from './pages/staff/StaffDashboardPage'
-import { StaffHistoryPage } from './pages/staff/StaffHistoryPage'
+// import { StaffHistoryPage } from './pages/staff/StaffHistoryPage'
 import { StaffScheduleCalendarPage } from './pages/staff/StaffScheduleCalendarPage'
-import { UserDataPage } from './pages/UserDataPage'
+// import { UserDataPage } from './pages/UserDataPage'
 import { Role } from './types/scheduling'
 
 const queryClient = new QueryClient()
@@ -49,7 +49,7 @@ export function App() {
               {/* ADMIN protected routes */}
               <Route element={<RequireAuth allowedRoles={[Role.ADMIN]} />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/schedules" element={<ScheduleCalendarPage />} />
+                {/* <Route path="/schedules" element={<ScheduleCalendarPage />} />
                 <Route path="/schedule/new" element={<ScheduleFormPage />} />
                 <Route
                   path="/schedule/:id/edit"
@@ -70,7 +70,7 @@ export function App() {
                 <Route path="/history" element={<ServiceHistoryPage />} />
                 <Route path="/user-data" element={<UserDataPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/guide" element={<GuidePage />} />
+                <Route path="/guide" element={<GuidePage />} /> */}
               </Route>
 
               {/* STAFF protected routes */}
@@ -80,19 +80,19 @@ export function App() {
                   path="/staff/schedules"
                   element={<StaffScheduleCalendarPage />}
                 />
-                <Route
+                {/* <Route
                   path="/staff/availability"
                   element={<StaffAvailabilityPage />}
                 />
                 <Route path="/staff/history" element={<StaffHistoryPage />} />
                 <Route path="/staff/settings" element={<SettingsPage />} />
-                <Route path="/staff/guide" element={<GuidePage />} />
+                <Route path="/staff/guide" element={<GuidePage />} /> */}
               </Route>
 
               {/* OWNER protected routes */}
               <Route element={<RequireAuth allowedRoles={[Role.OWNER]} />}>
                 <Route path="/owner" element={<OwnerDashboardPage />} />
-                <Route
+                {/* <Route
                   path="/owner/schedules"
                   element={<OwnerScheduleCalendarPage />}
                 />
@@ -102,7 +102,7 @@ export function App() {
                 />
                 <Route path="/owner/history" element={<OwnerHistoryPage />} />
                 <Route path="/owner/settings" element={<SettingsPage />} />
-                <Route path="/owner/guide" element={<GuidePage />} />
+                <Route path="/owner/guide" element={<GuidePage />} /> */}
               </Route>
 
               <Route path="*" element={<RoleHomeRedirect />} />
