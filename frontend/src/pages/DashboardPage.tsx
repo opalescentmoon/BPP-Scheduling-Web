@@ -117,12 +117,12 @@ export function DashboardPage() {
                   Dengan: {upcomingSchedule.profession.nama}
                 </p>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                  {formatShortDate(upcomingSchedule.tanggal, true)} â€¢{' '}
+                  {formatShortDate(upcomingSchedule.tanggal, true)} • {' '}
                   {formatTimeRangeWIB(
                     upcomingSchedule.waktuMulai,
                     upcomingSchedule.waktuSelesai,
                   )}{' '}
-                  â€¢ {upcomingSchedule.room.namaRuangan}
+                  • {upcomingSchedule.room.namaRuangan}
                 </p>
               </div>
             </div>
@@ -172,7 +172,7 @@ export function DashboardPage() {
                   Dengan: {activeCompleted.profession.nama}
                 </p>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                  {activeCompleted.service.namaLayanan} â€¢{' '}
+                  {activeCompleted.service.namaLayanan} • {' '}
                   {activeCompleted.room.namaRuangan}
                 </p>
               </div>
