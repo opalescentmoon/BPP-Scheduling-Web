@@ -1,79 +1,43 @@
+import { AlertTriangle, CalendarX2, Lock } from 'lucide-react'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { MobileHeader } from '../components/MobileHeader'
 import { MobileShell } from '../components/MobileShell'
+import { EmptyStateCard, ListSkeleton } from '../components/StateCards'
 import { useScheduling } from '../context/schedulingStore'
-import { formatIndonesianFullDate } from '../services/schedulingService'
+import {
+  useCreateScheduleMutation,
+  useScheduleLookups,
+  useUpdateScheduleMutation,
+  useUpdateScheduleStatusMutation,
+} from '../hooks/useSchedules'
+import { getApiErrorMessage } from '../services/apiClient'
+import { getScheduleConflicts } from '../services/scheduleApi'
+import {
+  firstBookableDate,
+  formatIndonesianFullDate,
+  formatTimeRangeWIB,
+  isScheduleLocked,
+} from '../services/schedulingService'
+import type {
+  ScheduleConflict,
+  SchedulePayload,
+  ScheduleWithRelations,
+} from '../types/scheduling'
+
+const FIELD_CLASS =
+  'w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5] disabled:opacity-60 disabled:cursor-not-allowed'
+const LABEL_CLASS = 'block text-[11px] font-medium text-slate-400 mb-1'
 
 export function ScheduleFormPage() {
-  const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
   const isEditMode = Boolean(id)
-
-  const {
-    clients,
-    professions,
-    rooms,
-    services,
-    getScheduleById,
-    createSchedule,
-    updateSchedule,
-  } = useScheduling()
+  const { getScheduleById, isSchedulesLoading } = useScheduling()
+  const lookups = useScheduleLookups()
 
   const existing = id ? getScheduleById(Number(id)) : undefined
-
-  const [clientName, setClientName] = useState(existing?.client.nama ?? '')
-  const [professionId, setProfessionId] = useState<number>(
-    existing?.professionId ?? professions[0]?.id ?? 1,
-  )
-  const [serviceId, setServiceId] = useState<number>(
-    existing?.serviceId ?? services[0]?.id ?? 1,
-  )
-  const [roomId, setRoomId] = useState<number>(
-    existing?.roomId ?? rooms[0]?.id ?? 1,
-  )
-  const [tanggal, setTanggal] = useState(existing?.tanggal ?? '2027-01-09')
-  const [waktuMulai, setWaktuMulai] = useState(
-    existing?.waktuMulai ?? '09:41',
-  )
-  const [waktuSelesai, setWaktuSelesai] = useState(
-    existing?.waktuSelesai ?? '10:21',
-  )
-  const [status, setStatus] = useState<boolean>(existing?.status ?? false)
-  const [error, setError] = useState('')
-
-  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    if (!clientName.trim()) {
-      setError('Nama Klien wajib diisi.')
-      return
-    }
-    if (!tanggal || !waktuMulai || !waktuSelesai) {
-      setError('Hari/Tanggal dan Jam layanan wajib diisi.')
-      return
-    }
-    setError('')
-
-    const payload = {
-      clientName,
-      professionId,
-      roomId,
-      serviceId,
-      tanggal,
-      waktuMulai,
-      waktuSelesai,
-      status,
-    }
-
-    if (isEditMode && existing) {
-      updateSchedule(existing.id, payload)
-    } else {
-      createSchedule(payload)
-    }
-
-    navigate('/schedules')
-  }
+  const waiting = lookups.isLoading || (isEditMode && isSchedulesLoading)
 
   return (
     <MobileShell bgWhite>
@@ -83,184 +47,398 @@ export function ScheduleFormPage() {
         backTo={isEditMode ? '/schedules' : '/dashboard'}
       />
 
-      <form
-        onSubmit={handleSubmit}
-        className="flex-1 flex flex-col justify-between px-6 py-5 overflow-y-auto"
-      >
-        <div>
-          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white mb-4">
-            Jadwal Layanan
-          </h2>
+      {waiting ? (
+        <div className="px-6 py-5">
+          <ListSkeleton count={2} />
+        </div>
+      ) : isEditMode && !existing ? (
+        <div className="px-6 py-5">
+          <EmptyStateCard
+            icon={<CalendarX2 className="w-5 h-5" />}
+            title="Jadwal tidak ditemukan"
+            description="Jadwal ini mungkin sudah dibatalkan oleh admin lain. Daftar jadwal telah diperbarui."
+          />
+        </div>
+      ) : existing && isScheduleLocked(existing.tanggal) ? (
+        <LockedSchedule schedule={existing} />
+      ) : (
+        // Keyed so the form re-initialises if the edited schedule changes underneath us.
+        <ScheduleForm key={existing?.id ?? 'new'} existing={existing} />
+      )}
+    </MobileShell>
+  )
+}
 
-          {error && (
-            <div className="mb-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-300">
-              {error}
-            </div>
-          )}
+function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
+  const navigate = useNavigate()
+  const { clients, professions, rooms, services } = useScheduleLookups()
+  const createMutation = useCreateScheduleMutation()
+  const updateMutation = useUpdateScheduleMutation()
+  const isSaving = createMutation.isPending || updateMutation.isPending
+  const minDate = firstBookableDate()
 
-          <div className="space-y-3.5">
-            {/* Nama Klien */}
-            <div>
-              <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                Nama Klien
-              </label>
-              <input
-                type="text"
-                list="bpp-client-list"
-                value={clientName}
-                onChange={(e) => setClientName(e.target.value)}
-                placeholder="Contoh: Andi"
-                className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:border-[#1D74F5]"
-              />
-              <datalist id="bpp-client-list">
-                {clients.map((c) => (
-                  <option key={c.id} value={c.nama} />
-                ))}
-              </datalist>
-            </div>
+  const [clientName, setClientName] = useState(existing?.client.nama ?? '')
+  const [professionId, setProfessionId] = useState(existing?.professionId ?? 0)
+  const [serviceId, setServiceId] = useState(existing?.serviceId ?? 0)
+  const [roomId, setRoomId] = useState(existing?.roomId ?? 0)
+  const [tanggal, setTanggal] = useState(existing?.tanggal ?? '')
+  const [waktuMulai, setWaktuMulai] = useState(existing?.waktuMulai ?? '')
+  const [waktuSelesai, setWaktuSelesai] = useState(existing?.waktuSelesai ?? '')
+  const [error, setError] = useState('')
+  const [conflicts, setConflicts] = useState<ScheduleConflict[]>([])
 
-            {/* Psikolog / Terapis */}
-            <div>
-              <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                Psikolog / Terapis
-              </label>
-              <select
-                value={professionId}
-                onChange={(e) => setProfessionId(Number(e.target.value))}
-                className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5]"
-              >
-                {professions.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nama}
-                  </option>
-                ))}
-              </select>
-            </div>
+  const validate = (): string | null => {
+    if (!clientName.trim()) return 'Nama Klien wajib diisi.'
+    if (!professionId) return 'Pilih Psikolog / Terapis.'
+    if (!serviceId) return 'Pilih Jenis Layanan.'
+    if (!roomId) return 'Pilih Ruangan.'
+    if (!tanggal || !waktuMulai || !waktuSelesai) {
+      return 'Hari/Tanggal dan Jam layanan wajib diisi.'
+    }
+    if (tanggal < minDate) {
+      return 'Jadwal hanya dapat dibuat atau dipindahkan ke tanggal setelah hari ini (WIB).'
+    }
+    if (waktuSelesai <= waktuMulai) {
+      return 'Jam mulai harus lebih awal dari jam selesai.'
+    }
+    return null
+  }
 
-            {/* Jenis Layanan (Prisma Services) */}
-            <div>
-              <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                Jenis Layanan
-              </label>
-              <select
-                value={serviceId}
-                onChange={(e) => setServiceId(Number(e.target.value))}
-                className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5]"
-              >
-                {services.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.namaLayanan}
-                  </option>
-                ))}
-              </select>
-            </div>
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (isSaving) return
+    const problem = validate()
+    setConflicts([])
+    if (problem) {
+      setError(problem)
+      return
+    }
+    setError('')
 
-            {/* Ruangan (Prisma Rooms) */}
-            <div>
-              <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                Ruangan
-              </label>
-              <select
-                value={roomId}
-                onChange={(e) => setRoomId(Number(e.target.value))}
-                className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5]"
-              >
-                {rooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.namaRuangan}
-                  </option>
-                ))}
-              </select>
-            </div>
+    const payload: SchedulePayload = {
+      clientName: clientName.trim(),
+      professionId,
+      roomId,
+      serviceId,
+      tanggal,
+      waktuMulai,
+      waktuSelesai,
+    }
 
-            {/* Hari, Tanggal */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-medium text-slate-400">
-                  Hari, Tanggal
-                </label>
-                {tanggal && (
-                  <span className="text-[11px] font-semibold text-[#1D74F5] dark:text-blue-400">
-                    {formatIndonesianFullDate(tanggal)}
-                  </span>
-                )}
-              </div>
-              <input
-                type="date"
-                value={tanggal}
-                onChange={(e) => setTanggal(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5]"
-              />
-            </div>
+    try {
+      if (existing) {
+        await updateMutation.mutateAsync({ id: existing.id, payload })
+      } else {
+        await createMutation.mutateAsync(payload)
+      }
+      navigate('/schedules', { state: { selectedDate: tanggal } })
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Gagal menyimpan jadwal.'))
+      setConflicts(getScheduleConflicts(err))
+    }
+  }
 
-            {/* Jam (waktuMulai - waktuSelesai WIB) */}
-            <div>
-              <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                Jam (WIB)
-              </label>
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                <input
-                  type="time"
-                  value={waktuMulai}
-                  onChange={(e) => setWaktuMulai(e.target.value)}
-                  className="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5]"
-                />
-                <span className="text-xs font-semibold text-slate-400">
-                  s/d
-                </span>
-                <input
-                  type="time"
-                  value={waktuSelesai}
-                  onChange={(e) => setWaktuSelesai(e.target.value)}
-                  className="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5]"
-                />
-              </div>
-            </div>
+  return (
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex-1 flex flex-col justify-between px-6 py-5 overflow-y-auto"
+    >
+      <div>
+        <h2 className="text-lg font-extrabold text-slate-900 dark:text-white mb-4">
+          Jadwal Layanan
+        </h2>
 
-            {/* Status Sesi (Prisma Schedules.status) */}
-            {isEditMode && (
-              <div>
-                <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                  Status Layanan
-                </label>
-                <select
-                  value={status ? 'completed' : 'pending'}
-                  onChange={(e) => setStatus(e.target.value === 'completed')}
-                  className="w-full h-11 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5]"
-                >
-                  <option value="pending">Belum Selesai</option>
-                  <option value="completed">Sudah Selesai</option>
-                </select>
-              </div>
+        {error && (
+          <div
+            role="alert"
+            className="mb-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-300"
+          >
+            {conflicts.length > 0 ? (
+              <ConflictList conflicts={conflicts} />
+            ) : (
+              error
             )}
           </div>
+        )}
 
+        <fieldset disabled={isSaving} className="space-y-3.5">
+          <div>
+            <label htmlFor="sched-client" className={LABEL_CLASS}>
+              Nama Klien
+            </label>
+            <input
+              id="sched-client"
+              type="text"
+              list="bpp-client-list"
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              placeholder="Contoh: Andi"
+              maxLength={120}
+              className={FIELD_CLASS}
+            />
+            <datalist id="bpp-client-list">
+              {clients.map((c) => (
+                <option key={c.id} value={c.nama} />
+              ))}
+            </datalist>
+          </div>
+
+          <div>
+            <label htmlFor="sched-profession" className={LABEL_CLASS}>
+              Psikolog / Terapis
+            </label>
+            <select
+              id="sched-profession"
+              value={professionId}
+              onChange={(e) => setProfessionId(Number(e.target.value))}
+              className={FIELD_CLASS}
+            >
+              <option value={0} disabled>
+                Pilih Psikolog / Terapis
+              </option>
+              {professions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nama}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="sched-service" className={LABEL_CLASS}>
+              Jenis Layanan
+            </label>
+            <select
+              id="sched-service"
+              value={serviceId}
+              onChange={(e) => setServiceId(Number(e.target.value))}
+              className={FIELD_CLASS}
+            >
+              <option value={0} disabled>
+                Pilih Jenis Layanan
+              </option>
+              {services.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.namaLayanan}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="sched-room" className={LABEL_CLASS}>
+              Ruangan
+            </label>
+            <select
+              id="sched-room"
+              value={roomId}
+              onChange={(e) => setRoomId(Number(e.target.value))}
+              className={FIELD_CLASS}
+            >
+              <option value={0} disabled>
+                Pilih Ruangan
+              </option>
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.namaRuangan}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label
+                htmlFor="sched-date"
+                className="text-[11px] font-medium text-slate-400"
+              >
+                Hari, Tanggal
+              </label>
+              {tanggal && (
+                <span className="text-[11px] font-semibold text-[#1D74F5] dark:text-blue-400">
+                  {formatIndonesianFullDate(tanggal)}
+                </span>
+              )}
+            </div>
+            <input
+              id="sched-date"
+              type="date"
+              min={minDate}
+              value={tanggal}
+              onChange={(e) => setTanggal(e.target.value)}
+              className={FIELD_CLASS}
+            />
+            <p className="mt-1 text-[10px] text-slate-400">
+              Paling cepat {formatIndonesianFullDate(minDate)}. Hari-H tidak
+              dapat dipilih.
+            </p>
+          </div>
+
+          <div>
+            <span className={LABEL_CLASS}>Jam (WIB)</span>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <input
+                type="time"
+                aria-label="Jam mulai"
+                value={waktuMulai}
+                onChange={(e) => setWaktuMulai(e.target.value)}
+                className={FIELD_CLASS}
+              />
+              <span className="text-xs font-semibold text-slate-400">s/d</span>
+              <input
+                type="time"
+                aria-label="Jam selesai"
+                value={waktuSelesai}
+                min={waktuMulai || undefined}
+                onChange={(e) => setWaktuSelesai(e.target.value)}
+                className={FIELD_CLASS}
+              />
+            </div>
+          </div>
+        </fieldset>
+
+        <button
+          type="submit"
+          disabled={isSaving}
+          className="mt-5 w-full h-10 rounded-lg bg-[#1D74F5] hover:bg-[#1663D6] active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-wait"
+        >
+          {isSaving ? 'Menyimpan…' : 'Simpan Jadwal Layanan'}
+        </button>
+
+        <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400 px-3">
+          Pastikan data yang dimasukkan sudah benar-benar sesuai dengan pihak
+          Klien dan ketersediaan Psikolog yang ada.
+        </p>
+      </div>
+
+      {existing && (
+        <div className="pt-6">
           <button
-            type="submit"
-            className="mt-5 w-full h-10 rounded-lg bg-[#1D74F5] hover:bg-[#1663D6] active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition"
+            type="button"
+            disabled={isSaving}
+            onClick={() => navigate(`/schedule/${existing.id}/cancel`)}
+            className="w-full h-10 rounded-lg bg-[#EA4335] hover:bg-red-600 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition disabled:opacity-60"
           >
-            Simpan Jadwal Layanan
+            Batalkan Jadwal Layanan
           </button>
+        </div>
+      )}
+    </form>
+  )
+}
 
-          <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400 px-3">
-            Pastikan data yang dimasukkan sudah benar-benar sesuai dengan pihak
-            Klien dan ketersediaan Psikolog yang ada.
+function ConflictList({ conflicts }: { conflicts: ScheduleConflict[] }) {
+  return (
+    <div>
+      <p className="font-bold flex items-center gap-1.5">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+        Jadwal bentrok dengan {conflicts.length} jadwal lain:
+      </p>
+      <ul className="mt-1.5 space-y-1.5">
+        {conflicts.map((c) => (
+          <li
+            key={c.id}
+            className="rounded-lg bg-white/70 dark:bg-red-950/40 px-2.5 py-1.5 text-[11px] leading-snug"
+          >
+            <span className="font-semibold">
+              {formatTimeRangeWIB(c.waktuMulai, c.waktuSelesai)}
+            </span>{' '}
+            · Klien {c.klien}
+            <br />
+            {c.bentrok.includes('PSIKOLOG_TERAPIS') && (
+              <span>{c.psikologTerapis} sudah terjadwal</span>
+            )}
+            {c.bentrok.length === 2 && <span> · </span>}
+            {c.bentrok.includes('RUANGAN') && (
+              <span>{c.ruangan} sudah terpakai</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-[10px]">
+        Daftar jadwal sudah diperbarui. Pilih jam, ruangan, atau psikolog lain.
+      </p>
+    </div>
+  )
+}
+
+/** Hari-H or past schedules: details are frozen, only the session status can change. */
+function LockedSchedule({ schedule }: { schedule: ScheduleWithRelations }) {
+  const navigate = useNavigate()
+  const statusMutation = useUpdateScheduleStatusMutation()
+  const [error, setError] = useState('')
+
+  const toggleStatus = async () => {
+    setError('')
+    try {
+      await statusMutation.mutateAsync({
+        id: schedule.id,
+        status: !schedule.status,
+      })
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Gagal mengubah status sesi.'))
+    }
+  }
+
+  return (
+    <main className="flex-1 px-6 py-5 space-y-4 overflow-y-auto">
+      <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-300 flex gap-2">
+        <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+        <p>
+          Jadwal ini jatuh pada hari ini (hari-H) atau sudah lewat, sehingga
+          tidak dapat diubah maupun dibatalkan. Anda hanya dapat memperbarui
+          status sesi.
+        </p>
+      </div>
+
+      <article className="rounded-2xl p-4 border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-800/90">
+        <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wide">
+          Klien {schedule.client.kodeKlien}: {schedule.client.nama}
+        </h3>
+        <div className="mt-2 space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <p>Dengan : {schedule.profession.nama}</p>
+          <p>
+            Layanan : {schedule.service.namaLayanan} (
+            {schedule.room.namaRuangan})
+          </p>
+          <p>Hari/Tanggal : {formatIndonesianFullDate(schedule.tanggal)}</p>
+          <p>
+            Jam : {formatTimeRangeWIB(schedule.waktuMulai, schedule.waktuSelesai)}
+          </p>
+          <p>
+            Status : {schedule.status ? 'Sudah Selesai' : 'Belum Selesai'}
           </p>
         </div>
+      </article>
 
-        {/* Bottom Cancel Action (Edit Mode Only) */}
-        {isEditMode && existing && (
-          <div className="pt-6">
-            <button
-              type="button"
-              onClick={() => navigate(`/schedule/${existing.id}/cancel`)}
-              className="w-full h-10 rounded-lg bg-[#EA4335] hover:bg-red-600 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition"
-            >
-              Batalkan Jadwal Layanan
-            </button>
-          </div>
-        )}
-      </form>
-    </MobileShell>
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-300"
+        >
+          {error}
+        </div>
+      )}
+
+      <button
+        type="button"
+        disabled={statusMutation.isPending}
+        onClick={() => void toggleStatus()}
+        className="w-full h-10 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition disabled:opacity-60"
+      >
+        {statusMutation.isPending
+          ? 'Menyimpan…'
+          : schedule.status
+            ? 'Tandai Belum Selesai'
+            : 'Tandai Sesi Selesai'}
+      </button>
+      <button
+        type="button"
+        onClick={() => navigate('/schedules')}
+        className="w-full h-10 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold"
+      >
+        Kembali ke Jadwal
+      </button>
+    </main>
   )
 }

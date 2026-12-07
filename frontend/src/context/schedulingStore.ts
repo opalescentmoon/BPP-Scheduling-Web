@@ -5,8 +5,6 @@ import type {
   Profession,
   RegisterPayload,
   Room,
-  Schedule,
-  ScheduleFormInput,
   ScheduleWithRelations,
   Service,
   User,
@@ -22,17 +20,17 @@ export interface SchedulingContextValue {
   rooms: Room[]
   services: Service[]
   schedules: ScheduleWithRelations[]
+  isSchedulesLoading: boolean
+  schedulesError: Error | null
+  refetchSchedules: () => void
   upcomingSchedule: ScheduleWithRelations | null
   lastCompletedSchedule: ScheduleWithRelations | null
   lastCancelledSchedule: ScheduleWithRelations | null
+  rememberCancelledSchedule: (schedule: ScheduleWithRelations | null) => void
   login: (username: string, password: string) => Promise<User>
   register: (payload: RegisterPayload) => Promise<User>
   logout: () => Promise<void>
   setDarkMode: (enabled: boolean) => void
-  createSchedule: (input: ScheduleFormInput) => Schedule
-  updateSchedule: (id: number, input: ScheduleFormInput) => void
-  cancelSchedule: (id: number) => ScheduleWithRelations | null
-  toggleScheduleCompleted: (id: number) => void
   getScheduleById: (id: number) => ScheduleWithRelations | undefined
 }
 

@@ -1,24 +1,36 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { MobileHeader } from '../components/MobileHeader'
 import { MobileShell } from '../components/MobileShell'
 import { useScheduling } from '../context/schedulingStore'
+import { useDeleteScheduleMutation } from '../hooks/useSchedules'
+import { getApiErrorMessage } from '../services/apiClient'
 import {
   formatIndonesianFullDate,
   formatTimeRangeWIB,
+  isScheduleLocked,
 } from '../services/schedulingService'
 
 export function CancelConfirmPage() {
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
-  const { getScheduleById, cancelSchedule } = useScheduling()
+  const { getScheduleById, rememberCancelledSchedule } = useScheduling()
+  const deleteMutation = useDeleteScheduleMutation()
+  const [error, setError] = useState('')
 
   const schedule = id ? getScheduleById(Number(id)) : undefined
+  const locked = schedule ? isScheduleLocked(schedule.tanggal) : false
 
-  const handleConfirmCancel = () => {
-    if (schedule) {
-      cancelSchedule(schedule.id)
+  const handleConfirmCancel = async () => {
+    if (!schedule || locked || deleteMutation.isPending) return
+    setError('')
+    try {
+      await deleteMutation.mutateAsync(schedule.id)
+      rememberCancelledSchedule(schedule)
+      navigate('/schedule/cancelled', { replace: true })
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Gagal membatalkan jadwal.'))
     }
-    navigate('/schedule/cancelled', { replace: true })
   }
 
   return (
@@ -48,6 +60,18 @@ export function CancelConfirmPage() {
             </div>
           )}
 
+          {(error || locked || !schedule) && (
+            <div
+              role="alert"
+              className="mt-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 px-3.5 py-2.5 text-[11px] text-red-600 dark:text-red-300"
+            >
+              {error ||
+                (!schedule
+                  ? 'Jadwal tidak ditemukan atau sudah dibatalkan.'
+                  : 'Jadwal pada hari ini (hari-H) atau yang sudah lewat tidak dapat dibatalkan.')}
+            </div>
+          )}
+
           <div className="mt-6 grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -59,10 +83,11 @@ export function CancelConfirmPage() {
 
             <button
               type="button"
-              onClick={handleConfirmCancel}
-              className="h-10 rounded-lg bg-[#EA4335] hover:bg-red-600 active:scale-[0.98] text-white text-xs font-semibold transition"
+              onClick={() => void handleConfirmCancel()}
+              disabled={!schedule || locked || deleteMutation.isPending}
+              className="h-10 rounded-lg bg-[#EA4335] hover:bg-red-600 active:scale-[0.98] text-white text-xs font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Ya, batalkan
+              {deleteMutation.isPending ? 'Membatalkan…' : 'Ya, batalkan'}
             </button>
           </div>
         </div>

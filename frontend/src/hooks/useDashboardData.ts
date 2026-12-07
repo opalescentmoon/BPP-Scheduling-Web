@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useAuth } from '../context/authStore'
 import { fetchUserProfile } from '../services/userService'
+import { useSchedulesQuery } from './useSchedules'
 import type {
   AvailabilityFormInput,
   ScheduleLog,
@@ -43,21 +44,25 @@ export function useUserProfileQuery() {
 }
 
 /**
- * Returns typed read-only schedule view state for Staff/Owner views.
- * Note: Scheduling backend endpoints are not implemented yet, so no unimplemented
- * endpoints are called; views show loading while profile syncs and clean empty states.
+ * Read-only schedule view state for Staff/Owner views, from GET /schedules.
+ * The API returns every schedule to OWNER and only their own to STAFF; the
+ * query polls and refetches on focus (see useSchedulesQuery).
  */
 export function useRoleSchedulesState() {
-  const { profile, isLoading, isError, error, refetch } = useUserProfileQuery()
-  const schedules: ScheduleWithRelations[] = []
+  const { profile } = useUserProfileQuery()
+  const query = useSchedulesQuery()
+  const schedules = useMemo<ScheduleWithRelations[]>(
+    () => query.data ?? [],
+    [query.data],
+  )
 
   return {
     profile,
     schedules,
-    isLoading,
-    isError,
-    error,
-    refetch,
+    isLoading: query.isPending,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
   }
 }
 

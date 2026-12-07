@@ -1,12 +1,4 @@
-﻿import type {
-  Availability,
-  Client,
-  Profession,
-  Role,
-  Room,
-  Schedule,
-  Service,
-} from '../types/scheduling'
+﻿import type { Availability, Role } from '../types/scheduling'
 import {
   BIDANG_KEAHLIAN_LABELS,
   JENIS_PROFESI_LABELS,
@@ -25,38 +17,7 @@ export const PROFESI_LABELS = JENIS_PROFESI_LABELS
 export const KEAHLIAN_LABELS = BIDANG_KEAHLIAN_LABELS
 
 
-//mockup data (INITIAL_*), remove kl dah ada mockup data seed di backend
-export const INITIAL_PROFESSIONS: Profession[] = [
-  {
-    id: 1,
-    userId: 2,
-    nama: 'Budi Setiawan, M.Psi., Psikolog',
-    jenisProfesi: 'PSIKOLOG',
-    bidangKeahlian: 'PSIKOLOG_REMAJA_DAN_DEWASA',
-  },
-  {
-    id: 2,
-    userId: 3,
-    nama: 'Hendra M., M.Psi., Psikolog',
-    jenisProfesi: 'PSIKOLOG',
-    bidangKeahlian: 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA',
-  },
-  {
-    id: 3,
-    userId: 4,
-    nama: 'Anggita S., M.Psi., Psikolog',
-    jenisProfesi: 'PSIKOLOG',
-    bidangKeahlian: 'PSIKOLOG_PENDIDIKAN',
-  },
-  {
-    id: 4,
-    userId: 5,
-    nama: 'Rina Kusuma, S.Psi.',
-    jenisProfesi: 'TERAPIS',
-    bidangKeahlian: 'TERAPIS_PERILAKU',
-  },
-]
-
+// mockup data for the availability page until it is wired to /availabilities
 export const INITIAL_AVAILABILITIES: Availability[] = [
   {
     id: 1,
@@ -93,97 +54,6 @@ export const INITIAL_AVAILABILITIES: Availability[] = [
     waktuSelesai: '15:00',
     status: true,
     keterangan: 'Tersedia sesi terapi pagi & siang (09:00 - 15:00 WIB)',
-  },
-]
-
-export const INITIAL_CLIENTS: Client[] = [
-  { id: 100, kodeKlien: '#100', nama: 'Daniel T.' },
-  { id: 101, kodeKlien: '#101', nama: 'M. Dheki' },
-  { id: 102, kodeKlien: '#102', nama: 'Andi' },
-  { id: 103, kodeKlien: '#103', nama: 'Faris' },
-  { id: 104, kodeKlien: '#104', nama: 'Nadia' },
-]
-
-export const INITIAL_ROOMS: Room[] = [
-  { id: 1, namaRuangan: 'Ruang Konseling 1', status: true },
-  { id: 2, namaRuangan: 'Ruang Konseling 2', status: true },
-  { id: 3, namaRuangan: 'Ruang Terapi Anak & Remaja', status: true },
-  { id: 4, namaRuangan: 'Ruang Asesmen Psikologi', status: true },
-]
-
-export const INITIAL_SERVICES: Service[] = [
-  {
-    id: 1,
-    namaLayanan: 'Konseling Psikologi Individu',
-    deskripsi: 'Sesi konseling tatap muka bersama psikolog klinis/dewasa.',
-  },
-  {
-    id: 2,
-    namaLayanan: 'Asesmen Tumbuh Kembang & Pendidikan',
-    deskripsi: 'Evaluasi psikologis komprehensif untuk anak dan remaja.',
-  },
-  {
-    id: 3,
-    namaLayanan: 'Terapi Perilaku & Pedagogi',
-    deskripsi: 'Pendampingan terapi terstruktur sesuai kebutuhan klien.',
-  },
-]
-
-export const INITIAL_SCHEDULES: Schedule[] = [
-  {
-    id: 102,
-    clientId: 102,
-    professionId: 1,
-    roomId: 1,
-    serviceId: 1,
-    tanggal: '2027-01-09',
-    waktuMulai: '09:41',
-    waktuSelesai: '10:21',
-    status: false,
-  },
-  {
-    id: 103,
-    clientId: 103,
-    professionId: 2,
-    roomId: 3,
-    serviceId: 2,
-    tanggal: '2027-01-10',
-    waktuMulai: '13:41',
-    waktuSelesai: '14:21',
-    status: false,
-  },
-  {
-    id: 104,
-    clientId: 104,
-    professionId: 1,
-    roomId: 2,
-    serviceId: 1,
-    tanggal: '2027-01-10',
-    waktuMulai: '15:41',
-    waktuSelesai: '16:21',
-    status: false,
-  },
-  {
-    id: 101,
-    clientId: 101,
-    professionId: 2,
-    roomId: 1,
-    serviceId: 1,
-    tanggal: '2027-01-05',
-    waktuMulai: '10:00',
-    waktuSelesai: '10:45',
-    status: true,
-  },
-  {
-    id: 100,
-    clientId: 100,
-    professionId: 1,
-    roomId: 4,
-    serviceId: 2,
-    tanggal: '2027-01-04',
-    waktuMulai: '13:00',
-    waktuSelesai: '14:00',
-    status: true,
   },
 ]
 
@@ -248,3 +118,26 @@ export function formatTimeRangeWIB(start: string, end: string): string {
 }
 
 
+// Clinic dates are always WIB (Asia/Jakarta), whatever the browser's timezone.
+const JAKARTA_DATE_FORMAT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** Today's date in WIB as YYYY-MM-DD. */
+export function todayInJakarta(now: Date = new Date()): string {
+  return JAKARTA_DATE_FORMAT.format(now)
+}
+
+/** The first date that can be booked (tomorrow, WIB) as YYYY-MM-DD. */
+export function firstBookableDate(now: Date = new Date()): string {
+  const [y, m, d] = todayInJakarta(now).split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
+}
+
+/** Schedules on or before today (WIB) can no longer be edited or cancelled. */
+export function isScheduleLocked(tanggal: string, now: Date = new Date()): boolean {
+  return tanggal <= todayInJakarta(now)
+}

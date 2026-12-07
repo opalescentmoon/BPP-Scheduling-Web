@@ -1,29 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import {
-  INITIAL_AVAILABILITIES,
-  INITIAL_CLIENTS,
-  INITIAL_PROFESSIONS,
-  INITIAL_ROOMS,
-  INITIAL_SCHEDULES,
-  INITIAL_SERVICES,
-} from '../services/schedulingService'
+import { useScheduleLookups, useSchedulesQuery } from '../hooks/useSchedules'
+import { INITIAL_AVAILABILITIES } from '../services/schedulingService'
 import type {
   Availability,
-  Client,
-  Profession,
   RegisterPayload,
-  Room,
-  Schedule,
-  ScheduleFormInput,
   ScheduleWithRelations,
-  Service,
   User,
 } from '../types/scheduling'
 import { useAuth } from './authStore'
 import { SchedulingContext } from './schedulingStore'
 
-// mockup data, when backend is done, replace with ([])
 export function SchedulingProvider({ children }: { children: ReactNode }) {
   const {
     user: currentUser,
@@ -34,15 +21,13 @@ export function SchedulingProvider({ children }: { children: ReactNode }) {
   } = useAuth()
   const [darkMode, setDarkMode] = useState(false)
 
-  const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS)
-  const [professions] = useState<Profession[]>(INITIAL_PROFESSIONS)
+  // Availability is not wired to the API yet; it keeps its mock data for now.
   const [availabilities] = useState<Availability[]>(INITIAL_AVAILABILITIES)
-  const [rooms] = useState<Room[]>(INITIAL_ROOMS)
-  const [services] = useState<Service[]>(INITIAL_SERVICES)
-  const [rawSchedules, setRawSchedules] =
-    useState<Schedule[]>(INITIAL_SCHEDULES)
   const [lastCancelledSchedule, setLastCancelledSchedule] =
     useState<ScheduleWithRelations | null>(null)
+
+  const schedulesQuery = useSchedulesQuery()
+  const { clients, professions, rooms, services } = useScheduleLookups()
 
   // checks dark mode
   useEffect(() => {
@@ -54,40 +39,20 @@ export function SchedulingProvider({ children }: { children: ReactNode }) {
     }
   }, [darkMode])
 
-  // checks schedules, rooms, and services from backend when user is logged in
-  useEffect(() => {
-    if (!currentUser) return
-  }, [currentUser])
+  const schedules = useMemo<ScheduleWithRelations[]>(
+    () =>
+      [...(schedulesQuery.data ?? [])].sort((a, b) =>
+        `${a.tanggal}T${a.waktuMulai}`.localeCompare(
+          `${b.tanggal}T${b.waktuMulai}`,
+        ),
+      ),
+    [schedulesQuery.data],
+  )
 
-  const schedules = useMemo<ScheduleWithRelations[]>(() => {
-    return rawSchedules
-      .map((sched) => {
-        const client =
-          clients.find((c) => c.id === sched.clientId) ?? clients[0]
-        const profession =
-          professions.find((p) => p.id === sched.professionId) ?? professions[0]
-        const room = rooms.find((r) => r.id === sched.roomId) ?? rooms[0]
-        const service =
-          services.find((s) => s.id === sched.serviceId) ?? services[0]
-        return {
-          ...sched,
-          client,
-          profession,
-          room,
-          service,
-        }
-      })
-      .sort((a, b) => {
-        const keyA = `${a.tanggal}T${a.waktuMulai}`
-        const keyB = `${b.tanggal}T${b.waktuMulai}`
-        return keyA.localeCompare(keyB)
-      })
-  }, [rawSchedules, clients, professions, rooms, services])
-
-  const upcomingSchedule = useMemo<ScheduleWithRelations | null>(() => {
-    const pending = schedules.filter((s) => !s.status)
-    return pending.length > 0 ? pending[0] : null
-  }, [schedules])
+  const upcomingSchedule = useMemo<ScheduleWithRelations | null>(
+    () => schedules.find((s) => !s.status) ?? null,
+    [schedules],
+  )
 
   const lastCompletedSchedule = useMemo<ScheduleWithRelations | null>(() => {
     const completed = schedules.filter((s) => s.status)
@@ -112,81 +77,10 @@ export function SchedulingProvider({ children }: { children: ReactNode }) {
     await authLogout()
   }, [authLogout])
 
-  // temporary placeholder, nnti delete kl udh ad backend
-  const ensureClientByName = (name: string): Client => {
-    const cleanName = name.trim()
-    const existing = clients.find(
-      (c) => c.nama.toLowerCase() === cleanName.toLowerCase(),
-    )
-    if (existing) return existing
-    const nextId =
-      clients.reduce((max, c) => (c.id > max ? c.id : max), 104) + 1
-    const created: Client = {
-      id: nextId,
-      kodeKlien: `#${nextId}`,
-      nama: cleanName || `Klien ${nextId}`,
-    }
-    setClients((prev) => [...prev, created])
-    return created
-  }
-//
-
-  const createSchedule = (input: ScheduleFormInput): Schedule => {
-    const client = ensureClientByName(input.clientName)
-    const nextId =
-      rawSchedules.reduce((max, s) => (s.id > max ? s.id : max), 104) + 1
-    const newSched: Schedule = {
-      id: nextId,
-      clientId: client.id,
-      professionId: input.professionId,
-      roomId: input.roomId,
-      serviceId: input.serviceId,
-      tanggal: input.tanggal,
-      waktuMulai: input.waktuMulai,
-      waktuSelesai: input.waktuSelesai,
-      status: input.status,
-    }
-    setRawSchedules((prev) => [...prev, newSched])
-    return newSched
-  }
-
-  const updateSchedule = (id: number, input: ScheduleFormInput) => {
-    const client = ensureClientByName(input.clientName)
-    setRawSchedules((prev) =>
-      prev.map((s) =>
-        s.id === id
-          ? {
-              ...s,
-              clientId: client.id,
-              professionId: input.professionId,
-              roomId: input.roomId,
-              serviceId: input.serviceId,
-              tanggal: input.tanggal,
-              waktuMulai: input.waktuMulai,
-              waktuSelesai: input.waktuSelesai,
-              status: input.status,
-            }
-          : s,
-      ),
-    )
-  }
-
-  const cancelSchedule = (id: number): ScheduleWithRelations | null => {
-    const found = schedules.find((s) => s.id === id) ?? null
-    if (found) {
-      setLastCancelledSchedule(found)
-      setRawSchedules((prev) => prev.filter((s) => s.id !== id))
-    }
-    return found
-  }
-
-  const toggleScheduleCompleted = (id: number) => {
-    setRawSchedules((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: !s.status } : s)),
-    )
-  }
-
-  const getScheduleById = (id: number) => schedules.find((s) => s.id === id)
+  const getScheduleById = useCallback(
+    (id: number) => schedules.find((s) => s.id === id),
+    [schedules],
+  )
 
   return (
     <SchedulingContext.Provider
@@ -200,17 +94,17 @@ export function SchedulingProvider({ children }: { children: ReactNode }) {
         rooms,
         services,
         schedules,
+        isSchedulesLoading: schedulesQuery.isPending,
+        schedulesError: schedulesQuery.error,
+        refetchSchedules: () => void schedulesQuery.refetch(),
         upcomingSchedule,
         lastCompletedSchedule,
         lastCancelledSchedule,
+        rememberCancelledSchedule: setLastCancelledSchedule,
         login,
         register,
         logout,
         setDarkMode,
-        createSchedule,
-        updateSchedule,
-        cancelSchedule,
-        toggleScheduleCompleted,
         getScheduleById,
       }}
     >

@@ -16,19 +16,32 @@ import { MobileShell } from '../components/MobileShell'
 import { SidebarDrawer } from '../components/SidebarDrawer'
 import { getRoleSubtitle } from '../constants/professionLabels'
 import { useScheduling } from '../context/schedulingStore'
+import { useUpdateScheduleStatusMutation } from '../hooks/useSchedules'
+import { getApiErrorMessage } from '../services/apiClient'
 import {
   formatShortDate,
   formatTimeRangeWIB,
+  isScheduleLocked,
 } from '../services/schedulingService'
 
 export function DashboardPage() {
   const navigate = useNavigate()
-  const {
-    currentUser,
-    upcomingSchedule,
-    lastCompletedSchedule,
-    toggleScheduleCompleted,
-  } = useScheduling()
+  const { currentUser, upcomingSchedule, lastCompletedSchedule } =
+    useScheduling()
+  const statusMutation = useUpdateScheduleStatusMutation()
+  const [statusError, setStatusError] = useState('')
+  // A session can only be marked done once its day has come (WIB).
+  const canComplete =
+    upcomingSchedule !== null && isScheduleLocked(upcomingSchedule.tanggal)
+
+  const markCompleted = async (id: number) => {
+    setStatusError('')
+    try {
+      await statusMutation.mutateAsync({ id, status: true })
+    } catch (err) {
+      setStatusError(getApiErrorMessage(err, 'Gagal mengubah status sesi.'))
+    }
+  }
 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [viewModeOverride, setViewModeOverride] = useState<
@@ -140,13 +153,23 @@ export function DashboardPage() {
               </button>
               <button
                 type="button"
-                onClick={() => toggleScheduleCompleted(upcomingSchedule.id)}
-                title="Tandai sesi ini sudah selesai"
-                className="h-9 px-3 rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold hover:bg-emerald-100/70 transition"
+                onClick={() => void markCompleted(upcomingSchedule.id)}
+                disabled={!canComplete || statusMutation.isPending}
+                title={
+                  canComplete
+                    ? 'Tandai sesi ini sudah selesai'
+                    : 'Sesi baru dapat ditandai selesai pada hari-H'
+                }
+                className="h-9 px-3 rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold hover:bg-emerald-100/70 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Selesai
+                {statusMutation.isPending ? '…' : 'Selesai'}
               </button>
             </div>
+            {statusError && (
+              <p role="alert" className="mt-2 text-[11px] text-red-600 dark:text-red-300">
+                {statusError}
+              </p>
+            )}
           </section>
         ) : activeCompleted ? (
           <section className="bg-white dark:bg-slate-800/90 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-[0_2px_14px_rgba(15,23,42,0.04)]">

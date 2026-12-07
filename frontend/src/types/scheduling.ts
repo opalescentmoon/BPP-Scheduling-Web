@@ -123,15 +123,27 @@ export interface ScheduleWithRelations extends Schedule {
   service: Service
 }
 
-export interface ScheduleFormInput {
+/** Body of POST /schedules (and, partially, PATCH /schedules/:id). */
+export interface SchedulePayload {
   clientName: string
   professionId: number
   roomId: number
   serviceId: number
+  tanggal: string // YYYY-MM-DD, must be after today (WIB)
+  waktuMulai: string // HH:mm WIB
+  waktuSelesai: string // HH:mm WIB
+}
+
+/** One clashing schedule, from a 409 response of POST/PATCH /schedules. */
+export interface ScheduleConflict {
+  id: number
+  bentrok: ('PSIKOLOG_TERAPIS' | 'RUANGAN')[]
+  klien: string
+  psikologTerapis: string
+  ruangan: string
   tanggal: string
   waktuMulai: string
   waktuSelesai: string
-  status: boolean
 }
 
 export interface AvailabilityFormInput {
