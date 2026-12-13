@@ -66,6 +66,19 @@
               }
             ]
           },
+          "LogActorType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "USER",
+                "value": "USER"
+              },
+              {
+                "name": "SYSTEM",
+                "value": "SYSTEM"
+              }
+            ]
+          },
           "Profesi": {
             "codecId": "pg/text@1",
             "members": [
@@ -103,6 +116,27 @@
                 "value": "STAFF"
               }
             ]
+          },
+          "ScheduleStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "SCHEDULED",
+                "value": "SCHEDULED"
+              },
+              {
+                "name": "COMPLETED",
+                "value": "COMPLETED"
+              },
+              {
+                "name": "CANCELLED",
+                "value": "CANCELLED"
+              },
+              {
+                "name": "NO_SHOW",
+                "value": "NO_SHOW"
+              }
+            ]
           }
         },
         "models": {
@@ -112,6 +146,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "keterangan": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -131,6 +172,13 @@
               },
               "tanggal": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "tanggalSelesai": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/date-string@1",
                   "kind": "scalar"
@@ -174,6 +222,9 @@
                 "id": {
                   "column": "id"
                 },
+                "keterangan": {
+                  "column": "keterangan"
+                },
                 "professionId": {
                   "column": "professionId"
                 },
@@ -182,6 +233,9 @@
                 },
                 "tanggal": {
                   "column": "tanggal"
+                },
+                "tanggalSelesai": {
+                  "column": "tanggalSelesai"
                 },
                 "waktuMulai": {
                   "column": "waktuMulai"
@@ -227,6 +281,19 @@
           },
           "Logs": {
             "fields": {
+              "actorType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "LogActorType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "aktivitas": {
                 "nullable": false,
                 "type": {
@@ -255,6 +322,13 @@
                   "kind": "scalar"
                 }
               },
+              "professionId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "scheduleId": {
                 "nullable": false,
                 "type": {
@@ -263,7 +337,7 @@
                 }
               },
               "userId": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
@@ -281,25 +355,9 @@
               }
             },
             "relations": {
-              "log_sched": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "scheduleId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "Schedules",
-                  "namespace": "public"
-                }
-              },
               "log_user": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "userId"
@@ -316,6 +374,9 @@
             },
             "storage": {
               "fields": {
+                "actorType": {
+                  "column": "actorType"
+                },
                 "aktivitas": {
                   "column": "aktivitas"
                 },
@@ -327,6 +388,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "professionId": {
+                  "column": "professionId"
                 },
                 "scheduleId": {
                   "column": "scheduleId"
@@ -513,8 +577,14 @@
               "status": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/bool@1",
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "ScheduleStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "tanggal": {
@@ -682,6 +752,16 @@
           },
           "Users": {
             "fields": {
+              "anonymizedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "email": {
                 "nullable": false,
                 "type": {
@@ -696,6 +776,13 @@
                   "kind": "scalar"
                 }
               },
+              "isActive": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "nama": {
                 "nullable": false,
                 "type": {
@@ -704,7 +791,7 @@
                 }
               },
               "nik": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "sql/varchar@1",
                   "kind": "scalar",
@@ -761,11 +848,17 @@
             },
             "storage": {
               "fields": {
+                "anonymizedAt": {
+                  "column": "anonymizedAt"
+                },
                 "email": {
                   "column": "email"
                 },
                 "id": {
                   "column": "id"
+                },
+                "isActive": {
+                  "column": "isActive"
                 },
                 "nama": {
                   "column": "nama"
@@ -849,6 +942,15 @@
                   },
                   "nullable": false
                 },
+                "keterangan": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nullable": false
+                },
                 "professionId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -867,6 +969,11 @@
                   "codecId": "pg/date-string@1",
                   "dataType": "pg/date",
                   "nullable": false
+                },
+                "tanggalSelesai": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
                 },
                 "waktuMulai": {
                   "codecId": "pg/timestamptz-date@1",
@@ -941,16 +1048,32 @@
                   "id"
                 ]
               },
-              "uniques": [
-                {
-                  "columns": [
-                    "nama"
-                  ]
-                }
-              ]
+              "uniques": []
             },
             "Logs": {
+              "checks": [
+                {
+                  "expression": "\"actorType\" IN ('USER', 'SYSTEM')",
+                  "name": "Logs_actorType_check_22fc4720",
+                  "prefix": "Logs_actorType_check"
+                }
+              ],
               "columns": {
+                "actorType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "USER"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "LogActorType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "aktivitas": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -975,6 +1098,11 @@
                   },
                   "nullable": false
                 },
+                "professionId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "scheduleId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -983,7 +1111,7 @@
                 "userId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
-                  "nullable": false
+                  "nullable": true
                 },
                 "waktuPerubahan": {
                   "codecId": "pg/timestamptz-date@1",
@@ -999,25 +1127,6 @@
                 }
               },
               "foreignKeys": [
-                {
-                  "index": {
-                    "name": "Logs_scheduleId_idx_5a3bfbcb"
-                  },
-                  "source": {
-                    "columns": [
-                      "scheduleId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Logs"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Schedules"
-                  }
-                },
                 {
                   "index": {
                     "name": "Logs_userId_idx_a489d58a"
@@ -1039,14 +1148,6 @@
                 }
               ],
               "indexes": [
-                {
-                  "columns": [
-                    "scheduleId"
-                  ],
-                  "name": "Logs_scheduleId_idx_5a3bfbcb",
-                  "prefix": "Logs_scheduleId_idx",
-                  "unique": false
-                },
                 {
                   "columns": [
                     "userId"
@@ -1193,6 +1294,13 @@
               "uniques": []
             },
             "Schedules": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('SCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW')",
+                  "name": "Schedules_status_check_beb51119",
+                  "prefix": "Schedules_status_check"
+                }
+              ],
               "columns": {
                 "clientId": {
                   "codecId": "pg/int4@1",
@@ -1224,13 +1332,19 @@
                   "nullable": false
                 },
                 "status": {
-                  "codecId": "pg/bool@1",
-                  "dataType": "pg/bool",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "default": {
                     "kind": "literal",
-                    "value": false
+                    "value": "SCHEDULED"
                   },
-                  "nullable": false
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "ScheduleStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "tanggal": {
                   "codecId": "pg/date-string@1",
@@ -1407,6 +1521,14 @@
                 }
               ],
               "columns": {
+                "anonymizedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "email": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1421,6 +1543,15 @@
                   },
                   "nullable": false
                 },
+                "isActive": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
                 "nama": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1429,7 +1560,7 @@
                 "nik": {
                   "codecId": "sql/varchar@1",
                   "dataType": "pg/varchar",
-                  "nullable": false,
+                  "nullable": true,
                   "typeParams": {
                     "length": 16
                   }
@@ -1493,6 +1624,13 @@
                 "PSIKOLOG_REMAJA_DAN_DEWASA"
               ]
             },
+            "LogActorType": {
+              "kind": "valueSet",
+              "values": [
+                "USER",
+                "SYSTEM"
+              ]
+            },
             "Profesi": {
               "kind": "valueSet",
               "values": [
@@ -1509,6 +1647,15 @@
                 "OWNER",
                 "STAFF"
               ]
+            },
+            "ScheduleStatus": {
+              "kind": "valueSet",
+              "values": [
+                "SCHEDULED",
+                "COMPLETED",
+                "CANCELLED",
+                "NO_SHOW"
+              ]
             }
           }
         },
@@ -1516,7 +1663,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9148b60de0d2da80a9a12eb3d6bc7348e5161c30d962b45028d36e20e050ab43"
+    "storageHash": "2c53474802e35d71c005d616389e45dcae645dd8e0e84506fc8ccf0e3321763b"
   },
   "execution": {
     "executionHash": "d37254801897a81bad750846a7c2a791ad00a91be18e40baa29dac9c4964e121",

@@ -4,7 +4,10 @@ import type {
   Profession,
   Room,
   ScheduleConflict,
+  ScheduleHistoryQueryParams,
+  ScheduleHistoryResponse,
   SchedulePayload,
+  ScheduleStatus,
   ScheduleWithRelations,
   Service,
 } from '../types/scheduling'
@@ -12,6 +15,7 @@ import { apiClient } from './apiClient'
 
 export const SCHEDULE_ENDPOINTS = {
   schedules: '/schedules',
+  scheduleHistory: '/schedules/history',
   schedule: (id: number) => `/schedules/${id}`,
   scheduleStatus: (id: number) => `/schedules/${id}/status`,
   rooms: '/rooms',
@@ -31,6 +35,16 @@ export async function fetchSchedules(
   const { data } = await apiClient.get<ScheduleWithRelations[]>(
     SCHEDULE_ENDPOINTS.schedules,
     { params: range },
+  )
+  return data
+}
+
+export async function fetchScheduleHistory(
+  params: ScheduleHistoryQueryParams = {},
+): Promise<ScheduleHistoryResponse> {
+  const { data } = await apiClient.get<ScheduleHistoryResponse>(
+    SCHEDULE_ENDPOINTS.scheduleHistory,
+    { params },
   )
   return data
 }
@@ -58,7 +72,7 @@ export async function updateSchedule(
 
 export async function updateScheduleStatus(
   id: number,
-  status: boolean,
+  status: ScheduleStatus,
 ): Promise<ScheduleWithRelations> {
   const { data } = await apiClient.patch<ScheduleWithRelations>(
     SCHEDULE_ENDPOINTS.scheduleStatus(id),
@@ -81,9 +95,12 @@ export async function fetchServices(): Promise<Service[]> {
   return data
 }
 
-export async function fetchProfessions(): Promise<Profession[]> {
+export async function fetchProfessions(
+  options: { includeInactive?: boolean } = {},
+): Promise<Profession[]> {
   const { data } = await apiClient.get<Profession[]>(
     SCHEDULE_ENDPOINTS.professions,
+    options.includeInactive ? { params: { includeInactive: 'true' } } : undefined,
   )
   return data
 }

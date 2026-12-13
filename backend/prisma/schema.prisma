@@ -21,14 +21,28 @@ enum Keahlian{
   PSIKOLOG_REMAJA_DAN_DEWASA
 }
 
+enum ScheduleStatus{
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum LogActorType{
+  USER
+  SYSTEM
+}
+
 model Users {
   id                Int                @id @default(autoincrement())
   username          String             @unique
-  nik               Varchar(16)        @unique
+  nik               Varchar(16)?       @unique
   email             String             @unique
   nama              String
   password          String
-  role              Role       
+  role              Role
+  isActive          Boolean            @default(true)
+  anonymizedAt      DateTime?
   profession        Professions?
   
   @@rls    
@@ -50,16 +64,18 @@ model Availabilities {
   professionId      Int
   avail_profession  Professions       @relation(fields:[professionId], references:[id])
   tanggal           Date         
+  tanggalSelesai    Date?
   waktuMulai        TimestamptzJsDate              
   waktuSelesai      TimestamptzJsDate              
   status            Boolean           @default(false)
+  keterangan        String            @default("")
 
   @@rls
 }
 
 model Clients{
   id                Int               @id @default(autoincrement())
-  nama              String            @unique
+  nama              String            
 
   @@rls
 }
@@ -93,7 +109,7 @@ model Schedules{
   tanggal           Date         
   waktuMulai        TimestamptzJsDate              
   waktuSelesai      TimestamptzJsDate              
-  status            Boolean           @default(false)
+  status            ScheduleStatus    @default(SCHEDULED)
 
   @@rls
 } 
@@ -101,9 +117,10 @@ model Schedules{
 model Logs{
   id                Int               @id @default(autoincrement())
   scheduleId        Int
-  log_sched         Schedules         @relation(fields:[scheduleId], references:[id])
-  userId            Int               
-  log_user          Users             @relation(fields:[userId], references:[id])
+  professionId      Int?
+  userId            Int?
+  log_user          Users?            @relation(fields:[userId], references:[id])
+  actorType         LogActorType      @default(USER)
   aktivitas         String
   dataSebelum       Text
   dataSesudah       Text

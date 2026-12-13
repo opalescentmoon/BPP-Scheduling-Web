@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'9148b60de0d2da80a9a12eb3d6bc7348e5161c30d962b45028d36e20e050ab43'>;
+  StorageHashBase<'2c53474802e35d71c005d616389e45dcae645dd8e0e84506fc8ccf0e3321763b'>;
 export type ExecutionHash =
   ExecutionHashBase<'d37254801897a81bad750846a7c2a791ad00a91be18e40baa29dac9c4964e121'>;
 export type ProfileHash =
@@ -273,6 +273,12 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly Logs: {
+        readonly actorType: {
+          readonly output: 'USER' | 'SYSTEM';
+          readonly input: 'USER' | 'SYSTEM';
+        };
+      };
       readonly Professions: {
         readonly bidangKeahlian: {
           readonly output:
@@ -291,6 +297,12 @@ type FieldTypeOverrides = {
         readonly jenisProfesi: {
           readonly output: 'ADMIN' | 'OWNER' | 'TERAPIS' | 'PSIKOLOG';
           readonly input: 'ADMIN' | 'OWNER' | 'TERAPIS' | 'PSIKOLOG';
+        };
+      };
+      readonly Schedules: {
+        readonly status: {
+          readonly output: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+          readonly input: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
         };
       };
       readonly Users: {
@@ -320,6 +332,9 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly Logs: {
+      readonly actorType: { readonly output: 'USER' | 'SYSTEM'; readonly input: 'USER' | 'SYSTEM' };
+    };
     readonly Professions: {
       readonly bidangKeahlian: {
         readonly output:
@@ -338,6 +353,12 @@ type ColumnTypeOverrides = {
       readonly jenisProfesi: {
         readonly output: 'ADMIN' | 'OWNER' | 'TERAPIS' | 'PSIKOLOG';
         readonly input: 'ADMIN' | 'OWNER' | 'TERAPIS' | 'PSIKOLOG';
+      };
+    };
+    readonly Schedules: {
+      readonly status: {
+        readonly output: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+        readonly input: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
       };
     };
     readonly Users: {
@@ -366,9 +387,11 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 export namespace Models {
   export type public_Availabilities = {
     id: FieldOutputTypes['public']['Availabilities']['id'];
+    keterangan: FieldOutputTypes['public']['Availabilities']['keterangan'];
     professionId: FieldOutputTypes['public']['Availabilities']['professionId'];
     status: FieldOutputTypes['public']['Availabilities']['status'];
     tanggal: FieldOutputTypes['public']['Availabilities']['tanggal'];
+    tanggalSelesai: FieldOutputTypes['public']['Availabilities']['tanggalSelesai'];
     waktuMulai: FieldOutputTypes['public']['Availabilities']['waktuMulai'];
     waktuSelesai: FieldOutputTypes['public']['Availabilities']['waktuSelesai'];
     avail_profession: public_Professions;
@@ -380,16 +403,17 @@ export namespace Models {
     readonly [RelationKeys]?: never;
   };
   export type public_Logs = {
+    actorType: FieldOutputTypes['public']['Logs']['actorType'];
     aktivitas: FieldOutputTypes['public']['Logs']['aktivitas'];
     dataSebelum: FieldOutputTypes['public']['Logs']['dataSebelum'];
     dataSesudah: FieldOutputTypes['public']['Logs']['dataSesudah'];
     id: FieldOutputTypes['public']['Logs']['id'];
+    professionId: FieldOutputTypes['public']['Logs']['professionId'];
     scheduleId: FieldOutputTypes['public']['Logs']['scheduleId'];
     userId: FieldOutputTypes['public']['Logs']['userId'];
     waktuPerubahan: FieldOutputTypes['public']['Logs']['waktuPerubahan'];
-    log_sched: public_Schedules;
-    log_user: public_Users;
-    readonly [RelationKeys]?: 'log_sched' | 'log_user';
+    log_user: public_Users | null;
+    readonly [RelationKeys]?: 'log_user';
   };
   export type public_Professions = {
     bidangKeahlian: FieldOutputTypes['public']['Professions']['bidangKeahlian'];
@@ -429,8 +453,10 @@ export namespace Models {
     readonly [RelationKeys]?: never;
   };
   export type public_Users = {
+    anonymizedAt: FieldOutputTypes['public']['Users']['anonymizedAt'];
     email: FieldOutputTypes['public']['Users']['email'];
     id: FieldOutputTypes['public']['Users']['id'];
+    isActive: FieldOutputTypes['public']['Users']['isActive'];
     nama: FieldOutputTypes['public']['Users']['nama'];
     nik: FieldOutputTypes['public']['Users']['nik'];
     password: FieldOutputTypes['public']['Users']['password'];
@@ -484,6 +510,16 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly keterangan: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', ''>;
+                  };
+                  readonly many: false;
+                };
                 readonly professionId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -504,6 +540,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/date';
                   readonly codecId: 'pg/date-string@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly tanggalSelesai: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly waktuMulai: {
@@ -564,12 +606,22 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['nama'] }];
+              uniques: readonly [];
               indexes: readonly [];
               foreignKeys: readonly [];
             };
             readonly Logs: {
               columns: {
+                readonly actorType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'USER'>;
+                  };
+                  readonly many: false;
+                };
                 readonly aktivitas: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -598,6 +650,12 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly professionId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly scheduleId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -607,7 +665,7 @@ type ContractBase = Omit<
                 readonly userId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly waktuPerubahan: {
@@ -623,12 +681,6 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'Logs_scheduleId_idx_5a3bfbcb';
-                  readonly prefix: 'Logs_scheduleId_idx';
-                  readonly columns: readonly ['scheduleId'];
-                  readonly unique: false;
-                },
-                {
                   readonly name: 'Logs_userId_idx_a489d58a';
                   readonly prefix: 'Logs_userId_idx';
                   readonly columns: readonly ['userId'];
@@ -636,18 +688,6 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Logs';
-                    readonly columns: readonly ['scheduleId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Schedules';
-                    readonly columns: readonly ['id'];
-                  };
-                },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -788,12 +828,12 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly status: {
-                  readonly dataType: 'pg/bool';
-                  readonly codecId: 'pg/bool@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'SCHEDULED'>;
                   };
                   readonly many: false;
                 };
@@ -927,6 +967,13 @@ type ContractBase = Omit<
             };
             readonly Users: {
               columns: {
+                readonly anonymizedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly email: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -943,6 +990,16 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly isActive: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
                 readonly nama: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -952,7 +1009,7 @@ type ContractBase = Omit<
                 readonly nik: {
                   readonly dataType: 'pg/varchar';
                   readonly codecId: 'sql/varchar@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly typeParams: { readonly length: 16 };
                   readonly many: false;
                 };
@@ -996,6 +1053,10 @@ type ContractBase = Omit<
                 'PSIKOLOG_REMAJA_DAN_DEWASA',
               ];
             };
+            readonly LogActorType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['USER', 'SYSTEM'];
+            };
             readonly Profesi: {
               readonly kind: 'valueSet';
               readonly values: readonly ['ADMIN', 'OWNER', 'TERAPIS', 'PSIKOLOG'];
@@ -1003,6 +1064,10 @@ type ContractBase = Omit<
             readonly Role: {
               readonly kind: 'valueSet';
               readonly values: readonly ['ADMIN', 'OWNER', 'STAFF'];
+            };
+            readonly ScheduleStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['SCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
             };
           };
         };
@@ -1040,6 +1105,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly keterangan: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly professionId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1050,6 +1119,10 @@ type ContractBase = Omit<
               };
               readonly tanggal: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly tanggalSelesai: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
               };
               readonly waktuMulai: {
@@ -1086,9 +1159,11 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly id: { readonly column: 'id' };
+                readonly keterangan: { readonly column: 'keterangan' };
                 readonly professionId: { readonly column: 'professionId' };
                 readonly status: { readonly column: 'status' };
                 readonly tanggal: { readonly column: 'tanggal' };
+                readonly tanggalSelesai: { readonly column: 'tanggalSelesai' };
                 readonly waktuMulai: { readonly column: 'waktuMulai' };
                 readonly waktuSelesai: { readonly column: 'waktuSelesai' };
               };
@@ -1117,6 +1192,10 @@ type ContractBase = Omit<
           };
           readonly Logs: {
             readonly fields: {
+              readonly actorType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly aktivitas: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1133,12 +1212,16 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly professionId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly scheduleId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly userId: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly waktuPerubahan: {
@@ -1151,25 +1234,13 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly log_sched: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Schedules';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['scheduleId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
               readonly log_user: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Users';
                 };
                 readonly cardinality: 'N:1';
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['userId'];
                   readonly targetFields: readonly ['id'];
@@ -1180,10 +1251,12 @@ type ContractBase = Omit<
               readonly table: 'Logs';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly actorType: { readonly column: 'actorType' };
                 readonly aktivitas: { readonly column: 'aktivitas' };
                 readonly dataSebelum: { readonly column: 'dataSebelum' };
                 readonly dataSesudah: { readonly column: 'dataSesudah' };
                 readonly id: { readonly column: 'id' };
+                readonly professionId: { readonly column: 'professionId' };
                 readonly scheduleId: { readonly column: 'scheduleId' };
                 readonly userId: { readonly column: 'userId' };
                 readonly waktuPerubahan: { readonly column: 'waktuPerubahan' };
@@ -1289,7 +1362,7 @@ type ContractBase = Omit<
               };
               readonly status: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly tanggal: {
                 readonly nullable: false;
@@ -1404,6 +1477,14 @@ type ContractBase = Omit<
           };
           readonly Users: {
             readonly fields: {
+              readonly anonymizedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly email: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1412,12 +1493,16 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly isActive: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly nama: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly nik: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'sql/varchar@1';
@@ -1455,8 +1540,10 @@ type ContractBase = Omit<
               readonly table: 'Users';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly anonymizedAt: { readonly column: 'anonymizedAt' };
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
+                readonly isActive: { readonly column: 'isActive' };
                 readonly nama: { readonly column: 'nama' };
                 readonly nik: { readonly column: 'nik' };
                 readonly password: { readonly column: 'password' };
@@ -1483,6 +1570,13 @@ type ContractBase = Omit<
               },
             ];
           };
+          readonly LogActorType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'USER'; readonly value: 'USER' },
+              { readonly name: 'SYSTEM'; readonly value: 'SYSTEM' },
+            ];
+          };
           readonly Profesi: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -1500,6 +1594,15 @@ type ContractBase = Omit<
               { readonly name: 'STAFF'; readonly value: 'STAFF' },
             ];
           };
+          readonly ScheduleStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'SCHEDULED'; readonly value: 'SCHEDULED' },
+              { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+              { readonly name: 'NO_SHOW'; readonly value: 'NO_SHOW' },
+            ];
+          };
         };
         readonly enumMemberTypes?: {
           readonly Keahlian: readonly [
@@ -1515,6 +1618,10 @@ type ContractBase = Omit<
               readonly value: 'PSIKOLOG_REMAJA_DAN_DEWASA';
             },
           ];
+          readonly LogActorType: readonly [
+            { readonly name: 'USER'; readonly value: 'USER' },
+            { readonly name: 'SYSTEM'; readonly value: 'SYSTEM' },
+          ];
           readonly Profesi: readonly [
             { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
             { readonly name: 'OWNER'; readonly value: 'OWNER' },
@@ -1525,6 +1632,12 @@ type ContractBase = Omit<
             { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
             { readonly name: 'OWNER'; readonly value: 'OWNER' },
             { readonly name: 'STAFF'; readonly value: 'STAFF' },
+          ];
+          readonly ScheduleStatus: readonly [
+            { readonly name: 'SCHEDULED'; readonly value: 'SCHEDULED' },
+            { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+            { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            { readonly name: 'NO_SHOW'; readonly value: 'NO_SHOW' },
           ];
         };
       };

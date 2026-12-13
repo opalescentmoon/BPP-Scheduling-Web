@@ -1,9 +1,20 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useMemo } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { useAuth } from '../context/authStore'
+import {
+  createAvailability,
+  deleteAvailability,
+  fetchAllAvailabilities,
+  fetchMyAvailabilities,
+  fetchScheduleLogs,
+  updateAvailability,
+} from '../services/availabilityApi'
 import { fetchUserProfile } from '../services/userService'
 import { useSchedulesQuery } from './useSchedules'
+import { Role } from '../types/scheduling'
 import type {
+  AllAvailabilitiesQueryParams,
+  Availability,
   AvailabilityFormInput,
   ScheduleLog,
   ScheduleWithRelations,
@@ -15,6 +26,12 @@ export const dashboardQueryKeys = {
   profile: ['user', 'me'] as const,
   staffAvailabilities: (userId: number | undefined) =>
     ['staff', 'availabilities', userId ?? 'guest'] as const,
+  allAvailabilities: (
+    userId: number | undefined,
+    params: AllAvailabilitiesQueryParams,
+  ) => ['availabilities', 'all', userId ?? 'guest', params] as const,
+  scheduleLogs: (userId: number | undefined) =>
+    ['schedule-logs', userId ?? 'guest'] as const,
 }
 
 /**
@@ -67,86 +84,101 @@ export function useRoleSchedulesState() {
 }
 
 /**
- * Returns typed read-only schedule change log state for Owner views.
- * Note: Audit log backend endpoints are not implemented yet, so no unimplemented
- * endpoints are called; views show loading while profile syncs and clean empty states.
+ * Schedule change logs from GET /schedule-logs. The API returns every log to
+ * Owner/Admin and only the signed-in staff's own logs to Staff.
  */
 export function useOwnerChangeLogsState() {
-  const { profile, isLoading, isError, error, refetch } = useUserProfileQuery()
-  const logs: ScheduleLog[] = []
+  const { profile, isLoading: isProfileLoading } = useUserProfileQuery()
+  const query = useQuery<ScheduleLog[]>({
+    queryKey: dashboardQueryKeys.scheduleLogs(profile?.id),
+    queryFn: fetchScheduleLogs,
+    enabled: Boolean(profile),
+    refetchOnWindowFocus: true,
+  })
 
   return {
     profile,
-    logs,
-    isLoading,
-    isError,
-    error,
-    refetch,
+    logs: query.data ?? [],
+    isLoading: isProfileLoading || query.isPending,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
   }
 }
 
 /**
- * Manages Staff's own service availability entries in client query cache until
- * the backend availability endpoints are created. Cleared automatically on sign-out.
+ * The signed-in staff's own availability entries, backed by /availabilities.
+ * `saveAvailability` / `removeAvailability` return promises so the page can
+ * show API errors (e.g. 409 overlap).
  */
 export function useStaffAvailabilitiesState() {
   const queryClient = useQueryClient()
-  const { profile, isLoading, isError, error, refetch } = useUserProfileQuery()
+  const { profile, isLoading: isProfileLoading } = useUserProfileQuery()
   const queryKey = dashboardQueryKeys.staffAvailabilities(profile?.id)
 
   const availabilitiesQuery = useQuery<StaffAvailabilityEntry[]>({
     queryKey,
-    queryFn: () => [],
-    enabled: false,
-    initialData: [],
+    queryFn: fetchMyAvailabilities,
+    enabled: Boolean(profile),
   })
 
-  const availabilities = availabilitiesQuery.data ?? []
+  const saveMutation = useMutation({
+    mutationFn: (input: AvailabilityFormInput) => createAvailability(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+  })
 
-  const saveAvailability = useCallback(
-    (input: AvailabilityFormInput): StaffAvailabilityEntry => {
-      const current =
-        queryClient.getQueryData<StaffAvailabilityEntry[]>(queryKey) ?? []
-      const nextId =
-        current.reduce((max, item) => (item.id > max ? item.id : max), 0) + 1
-      const entry: StaffAvailabilityEntry = {
-        id: nextId,
-        tanggalMulai: input.tanggalMulai,
-        tanggalSelesai: input.tanggalSelesai,
-        waktuMulai: input.waktuMulai,
-        waktuSelesai: input.waktuSelesai,
-        status: input.status,
-        keterangan: input.keterangan.trim(),
-      }
-      queryClient.setQueryData<StaffAvailabilityEntry[]>(queryKey, [
-        entry,
-        ...current,
-      ])
-      return entry
-    },
-    [queryClient, queryKey],
-  )
+  const updateMutation = useMutation({
+    mutationFn: ({ id, input }: { id: number; input: AvailabilityFormInput }) =>
+      updateAvailability(id, input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+  })
 
-  const removeAvailability = useCallback(
-    (id: number) => {
-      const current =
-        queryClient.getQueryData<StaffAvailabilityEntry[]>(queryKey) ?? []
-      queryClient.setQueryData<StaffAvailabilityEntry[]>(
-        queryKey,
-        current.filter((item) => item.id !== id),
-      )
-    },
-    [queryClient, queryKey],
-  )
+  const removeMutation = useMutation({
+    mutationFn: (id: number) => deleteAvailability(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+  })
+
+  const { mutateAsync: saveAvailability } = saveMutation
+  const { mutateAsync: editAvailability } = updateMutation
+  const { mutateAsync: removeAvailability } = removeMutation
 
   return {
     profile,
-    availabilities,
-    isLoading,
-    isError,
-    error,
-    refetch,
+    availabilities: availabilitiesQuery.data ?? [],
+    isLoading: isProfileLoading || availabilitiesQuery.isPending,
+    isError: availabilitiesQuery.isError,
+    error: availabilitiesQuery.error,
+    refetch: availabilitiesQuery.refetch,
     saveAvailability,
+    updateAvailability: editAvailability,
     removeAvailability,
+    isSaving: saveMutation.isPending,
+    isUpdating: updateMutation.isPending,
+    isRemoving: removeMutation.isPending,
+  }
+}
+
+/**
+ * Read-only list of all staff availabilities for Admin/Owner,
+ * filtered by staff, profession role, and date range via GET /availabilities/all.
+ */
+export function useAllAvailabilitiesQuery(params: AllAvailabilitiesQueryParams) {
+  const { user } = useAuth()
+  const canRead = user?.role === Role.ADMIN || user?.role === Role.OWNER
+
+  const query = useQuery<Availability[]>({
+    queryKey: dashboardQueryKeys.allAvailabilities(user?.id, params),
+    queryFn: () => fetchAllAvailabilities(params),
+    enabled: canRead,
+    refetchOnWindowFocus: true,
+  })
+
+  return {
+    availabilities: query.data ?? [],
+    isLoading: query.isPending,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
   }
 }

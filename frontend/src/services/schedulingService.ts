@@ -1,4 +1,4 @@
-﻿import type { Availability, Role } from '../types/scheduling'
+import type { Role } from '../types/scheduling'
 import {
   BIDANG_KEAHLIAN_LABELS,
   JENIS_PROFESI_LABELS,
@@ -16,46 +16,6 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const PROFESI_LABELS = JENIS_PROFESI_LABELS
 export const KEAHLIAN_LABELS = BIDANG_KEAHLIAN_LABELS
 
-
-// mockup data for the availability page until it is wired to /availabilities
-export const INITIAL_AVAILABILITIES: Availability[] = [
-  {
-    id: 1,
-    professionId: 1,
-    tanggal: '2027-01-09',
-    waktuMulai: '08:00',
-    waktuSelesai: '16:00',
-    status: true,
-    keterangan: 'Tersedia dari hari Selasa s/d Jumat (08:00 - 16:00 WIB)',
-  },
-  {
-    id: 2,
-    professionId: 2,
-    tanggal: '2027-01-10',
-    waktuMulai: '10:00',
-    waktuSelesai: '17:00',
-    status: true,
-    keterangan: 'Tersedia dari jam 10:00 - 17:00 WIB',
-  },
-  {
-    id: 3,
-    professionId: 3,
-    tanggal: '2027-01-10',
-    waktuMulai: '09:00',
-    waktuSelesai: '15:00',
-    status: false,
-    keterangan: 'Izin karena menghadiri seminar psikologi pendidikan',
-  },
-  {
-    id: 4,
-    professionId: 4,
-    tanggal: '2027-01-11',
-    waktuMulai: '09:00',
-    waktuSelesai: '15:00',
-    status: true,
-    keterangan: 'Tersedia sesi terapi pagi & siang (09:00 - 15:00 WIB)',
-  },
-]
 
 const INDONESIAN_DAYS = [
   'Minggu',

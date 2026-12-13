@@ -21,18 +21,25 @@ export class LookupsRepository {
     }));
   }
 
-  async professions() {
+  async professions(includeInactive = false) {
     const rows = await db.orm.public.Professions.where((p) =>
       p.jenisProfesi.in(['PSIKOLOG', 'TERAPIS']),
     )
+      .include('profession_user')
       .orderBy((p) => p.nama.asc())
       .all();
-    return rows.map((p) => ({
+
+    const filtered = includeInactive
+      ? rows
+      : rows.filter((p) => p.profession_user?.isActive === true);
+
+    return filtered.map((p) => ({
       id: Number(p.id),
       userId: Number(p.userId),
       nama: p.nama,
       jenisProfesi: p.jenisProfesi,
       bidangKeahlian: p.bidangKeahlian ?? null,
+      isActive: p.profession_user?.isActive ?? true,
     }));
   }
 

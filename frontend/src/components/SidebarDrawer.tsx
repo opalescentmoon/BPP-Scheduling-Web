@@ -1,4 +1,13 @@
-﻿import { ClipboardList, Home, IdCard, LogOut, Settings } from 'lucide-react'
+import {
+  ClipboardList,
+  Database,
+  HeartHandshake,
+  Home,
+  IdCard,
+  LogOut,
+  Settings,
+  UserCog,
+} from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { getRoleSubtitle } from '../constants/professionLabels'
 import { getDefaultRouteForRole } from '../context/authStore'
@@ -22,6 +31,11 @@ function getMenuItemsForRole(role: Role | undefined) {
   if (role === Role.OWNER) {
     return [
       { label: 'Beranda', path: '/owner', icon: Home },
+      {
+        label: 'Ketersediaan Staff',
+        path: '/owner/availability',
+        icon: HeartHandshake,
+      },
       { label: 'Riwayat Layanan', path: '/owner/history', icon: ClipboardList },
       { label: 'Data Pengguna', path: '/owner/user-data', icon: IdCard },
       { label: 'Pengaturan', path: '/owner/settings', icon: Settings },
@@ -32,6 +46,25 @@ function getMenuItemsForRole(role: Role | undefined) {
       label: 'Beranda',
       path: role ? getDefaultRouteForRole(role) : '/dashboard',
       icon: Home,
+    },
+    ...(role === Role.ADMIN
+      ? [
+          {
+            label: 'Master Data',
+            path: '/admin/master-data',
+            icon: Database,
+          },
+          {
+            label: 'Manajemen Staff',
+            path: '/admin/staff',
+            icon: UserCog,
+          },
+        ]
+      : []),
+    {
+      label: 'Ketersediaan Staff',
+      path: '/availability',
+      icon: HeartHandshake,
     },
     { label: 'Riwayat Layanan', path: '/history', icon: ClipboardList },
     { label: 'Data Pengguna', path: '/user-data', icon: IdCard },

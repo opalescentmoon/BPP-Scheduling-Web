@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useAuth } from '../context/authStore'
 import {
   createSchedule,
@@ -6,6 +11,7 @@ import {
   fetchClients,
   fetchProfessions,
   fetchRooms,
+  fetchScheduleHistory,
   fetchSchedules,
   fetchServices,
   updateSchedule,
@@ -15,7 +21,10 @@ import type {
   Client,
   Profession,
   Room,
+  ScheduleHistoryQueryParams,
+  ScheduleHistoryResponse,
   SchedulePayload,
+  ScheduleStatus,
   ScheduleWithRelations,
   Service,
 } from '../types/scheduling'
@@ -29,10 +38,15 @@ export const scheduleQueryKeys = {
   all: ['schedules'] as const,
   list: (userId: number | undefined) =>
     ['schedules', 'list', userId ?? 'guest'] as const,
+  history: (
+    userId: number | undefined,
+    params: ScheduleHistoryQueryParams,
+  ) => ['schedules', 'history', userId ?? 'guest', params] as const,
   lookups: ['schedule-lookups'] as const,
   rooms: ['schedule-lookups', 'rooms'] as const,
   services: ['schedule-lookups', 'services'] as const,
   professions: ['schedule-lookups', 'professions'] as const,
+  professionsAll: ['schedule-lookups', 'professions', 'all'] as const,
   clients: ['schedule-lookups', 'clients'] as const,
 }
 
@@ -50,6 +64,25 @@ export function useSchedulesQuery() {
     staleTime: 10_000,
     refetchInterval: SCHEDULE_POLL_INTERVAL_MS,
     refetchIntervalInBackground: false,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
+  })
+}
+
+/**
+ * Past sessions (`waktuSelesai < now`, WIB), sorted newest first with server-side
+ * RBAC enforcement, filtering, and pagination.
+ */
+export function useScheduleHistoryQuery(
+  params: ScheduleHistoryQueryParams,
+) {
+  const { user, isAuthenticated } = useAuth()
+  return useQuery<ScheduleHistoryResponse>({
+    queryKey: scheduleQueryKeys.history(user?.id, params),
+    queryFn: () => fetchScheduleHistory(params),
+    enabled: isAuthenticated,
+    placeholderData: keepPreviousData,
+    staleTime: 10_000,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
   })
@@ -73,7 +106,7 @@ export function useScheduleLookups() {
   const professions = useQuery<Profession[]>({
     ...common,
     queryKey: scheduleQueryKeys.professions,
-    queryFn: fetchProfessions,
+    queryFn: () => fetchProfessions(),
   })
   const clients = useQuery<Client[]>({
     ...common,
@@ -96,6 +129,17 @@ export function useScheduleLookups() {
   }
 }
 
+/** All professions including inactive accounts, for filtering historical sessions. */
+export function useHistoryProfessionsQuery(enabled = true) {
+  const { isAuthenticated } = useAuth()
+  return useQuery<Profession[]>({
+    queryKey: scheduleQueryKeys.professionsAll,
+    queryFn: () => fetchProfessions({ includeInactive: true }),
+    enabled: isAuthenticated && enabled,
+    staleTime: LOOKUP_STALE_MS,
+  })
+}
+
 /**
  * Every mutation refetches the schedule list when it settles, on failure too:
  * a 409 means our copy was stale, so the calendar should show what blocked it.
@@ -106,6 +150,7 @@ function useInvalidateSchedules() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.all }),
       queryClient.invalidateQueries({ queryKey: scheduleQueryKeys.clients }),
+      queryClient.invalidateQueries({ queryKey: ['schedule-logs'] }),
     ])
 }
 
@@ -134,7 +179,7 @@ export function useUpdateScheduleStatusMutation() {
   return useMutation<
     ScheduleWithRelations,
     Error,
-    { id: number; status: boolean }
+    { id: number; status: ScheduleStatus }
   >({
     mutationFn: ({ id, status }) => updateScheduleStatus(id, status),
     onSettled: invalidate,

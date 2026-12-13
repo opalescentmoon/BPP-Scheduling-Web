@@ -1,18 +1,32 @@
 import { Transform } from 'class-transformer';
 import {
-  IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
 import { DATE_PATTERN, TIME_PATTERN } from './schedule-rules.js';
+import {
+  SCHEDULE_STATUSES,
+  type ScheduleStatus,
+  type SessionHistoryStatus,
+} from './schedules.types.js';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
+
+const emptyToUndefined = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
+const toOptionalInt = ({ value }: { value: unknown }) => {
+  if (value === undefined || value === null || value === '') return undefined;
+  return typeof value === 'number' ? value : Number(value);
+};
 
 const DATE_MESSAGE = 'tanggal harus berformat YYYY-MM-DD';
 const TIME_MESSAGE = 'Jam harus berformat HH:mm (WIB)';
@@ -83,8 +97,11 @@ export class UpdateScheduleDto {
 }
 
 export class UpdateScheduleStatusDto {
-  @IsBoolean()
-  status!: boolean;
+  @IsIn(SCHEDULE_STATUSES, {
+    message:
+      'Status jadwal harus salah satu dari SCHEDULED, COMPLETED, CANCELLED, atau NO_SHOW',
+  })
+  status!: ScheduleStatus;
 }
 
 export class ListSchedulesQueryDto {
@@ -95,4 +112,40 @@ export class ListSchedulesQueryDto {
   @IsOptional()
   @Matches(DATE_PATTERN, { message: 'to harus berformat YYYY-MM-DD' })
   to?: string;
+}
+
+export class ListScheduleHistoryQueryDto {
+  @IsOptional()
+  @Transform(toOptionalInt)
+  @IsInt()
+  @Min(1)
+  staffId?: number;
+
+  @IsOptional()
+  @Transform(emptyToUndefined)
+  @Matches(DATE_PATTERN, { message: 'from harus berformat YYYY-MM-DD' })
+  from?: string;
+
+  @IsOptional()
+  @Transform(emptyToUndefined)
+  @Matches(DATE_PATTERN, { message: 'to harus berformat YYYY-MM-DD' })
+  to?: string;
+
+  @IsOptional()
+  @Transform(emptyToUndefined)
+  @IsIn(SCHEDULE_STATUSES)
+  status?: SessionHistoryStatus;
+
+  @IsOptional()
+  @Transform(toOptionalInt)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @IsOptional()
+  @Transform(toOptionalInt)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
 }

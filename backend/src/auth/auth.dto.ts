@@ -1,4 +1,4 @@
-﻿import { Transform } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsIn,
@@ -61,6 +61,13 @@ export class SignInDto {
   username!: string;
 
   @IsString()
+  password!: string;
+}
+
+export class VerifySudoDto {
+  @IsString()
+  @MinLength(1, { message: 'Password Admin wajib diisi' })
+  @MaxLength(100)
   password!: string;
 }
 

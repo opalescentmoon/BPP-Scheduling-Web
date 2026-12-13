@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { CalendarRangeCard } from '../../components/CalendarRangeCard'
 import { MobileHeader } from '../../components/MobileHeader'
 import { MobileShell } from '../../components/MobileShell'
+import { ScheduleStatusBadge } from '../../components/ScheduleStatusControls'
 import {
   EmptyStateCard,
   ErrorBanner,
@@ -148,15 +149,7 @@ export function OwnerScheduleCalendarPage() {
                   <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wide">
                     KLIEN {sched.client.kodeKlien}: {sched.client.nama}
                   </h3>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
-                      sched.status
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
-                        : 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
-                    }`}
-                  >
-                    {sched.status ? 'Selesai' : 'Terjadwal'}
-                  </span>
+                  <ScheduleStatusBadge status={sched.status} />
                 </div>
 
                 <div className="mt-2 space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">

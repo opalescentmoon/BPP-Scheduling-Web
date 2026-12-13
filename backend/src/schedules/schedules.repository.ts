@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { db } from '../../prisma/db.js';
 import { formatJakartaTime } from './schedule-rules.js';
-import type { ScheduleView } from './schedules.types.js';
+import type {
+  LogActorType,
+  ScheduleStatus,
+  ScheduleView,
+} from './schedules.types.js';
 
 type Queryable = Pick<typeof db, 'orm'>;
 
@@ -15,7 +19,7 @@ export interface ScheduleRow {
   tanggal: string;
   waktuMulai: Date;
   waktuSelesai: Date;
-  status: boolean;
+  status: ScheduleStatus;
 }
 
 export interface ScheduleWrite {
@@ -26,6 +30,16 @@ export interface ScheduleWrite {
   tanggal: string;
   waktuMulai: Date;
   waktuSelesai: Date;
+}
+
+export interface ScheduleLogWrite {
+  scheduleId: number;
+  professionId: number;
+  userId: number | null;
+  actorType?: LogActorType;
+  aktivitas: 'CREATED' | 'UPDATED' | 'DELETED' | 'STATUS_UPDATED';
+  dataSebelum: string;
+  dataSesudah: string;
 }
 
 export interface ConflictQuery {
@@ -43,10 +57,22 @@ export interface ListFilter {
   professionId?: number;
 }
 
+export interface HistoryFilter {
+  before: Date;
+  professionId?: number;
+  from?: string;
+  to?: string;
+  status?: ScheduleStatus;
+  page: number;
+  limit: number;
+}
+
 /** Data access used inside one transaction. Every call runs on the same `tx`. */
 export interface ScheduleTx {
   /** Locks the profession row (FOR UPDATE) so bookings for it are serialized. */
   lockProfession(id: number): Promise<boolean>;
+  /** True when the profession belongs to an active (`isActive = true`) user account. */
+  isProfessionActive?(id: number): Promise<boolean>;
   /** Locks the room row (FOR UPDATE) so bookings for it are serialized. */
   lockRoom(id: number): Promise<boolean>;
   serviceExists(id: number): Promise<boolean>;
@@ -55,9 +81,11 @@ export interface ScheduleTx {
   findOrCreateClientId(nama: string): Promise<number>;
   insert(data: ScheduleWrite): Promise<number>;
   update(id: number, data: Partial<ScheduleWrite>): Promise<void>;
-  updateStatus(id: number, status: boolean): Promise<void>;
+  updateStatus(id: number, status: ScheduleStatus): Promise<void>;
   delete(id: number): Promise<void>;
   findView(id: number): Promise<ScheduleView | null>;
+  /** Audit trail row; written in the same transaction as the change it describes. */
+  insertLog(entry: ScheduleLogWrite): Promise<void>;
 }
 
 @Injectable()
@@ -87,8 +115,71 @@ export class SchedulesRepository {
     return rows.map(toView);
   }
 
+  async listHistory(
+    filter: HistoryFilter,
+  ): Promise<{ items: ScheduleView[]; total: number }> {
+    let countQuery = db.orm.public.Schedules.where((s) =>
+      s.waktuSelesai.lt(filter.before),
+    );
+    let rowsQuery = withRelations(db.orm.public.Schedules).where((s) =>
+      s.waktuSelesai.lt(filter.before),
+    );
+
+    if (filter.professionId !== undefined) {
+      const professionId = filter.professionId;
+      countQuery = countQuery.where((s) => s.professionId.eq(professionId));
+      rowsQuery = rowsQuery.where((s) => s.professionId.eq(professionId));
+    }
+    if (filter.from !== undefined) {
+      const from = filter.from;
+      countQuery = countQuery.where((s) => s.tanggal.gte(from));
+      rowsQuery = rowsQuery.where((s) => s.tanggal.gte(from));
+    }
+    if (filter.to !== undefined) {
+      const to = filter.to;
+      countQuery = countQuery.where((s) => s.tanggal.lte(to));
+      rowsQuery = rowsQuery.where((s) => s.tanggal.lte(to));
+    }
+    if (filter.status !== undefined) {
+      const status = filter.status;
+      countQuery = countQuery.where((s) => s.status.eq(status));
+      rowsQuery = rowsQuery.where((s) => s.status.eq(status));
+    }
+
+    const offset = (filter.page - 1) * filter.limit;
+    const [totals, rows] = await Promise.all([
+      countQuery.aggregate((agg) => ({ total: agg.count() })),
+      rowsQuery
+        .orderBy([
+          (s) => s.tanggal.desc(),
+          (s) => s.waktuSelesai.desc(),
+          (s) => s.id.desc(),
+        ])
+        .limit(filter.limit)
+        .offset(offset)
+        .all(),
+    ]);
+
+    return {
+      items: rows.map(toView),
+      total: totals.total,
+    };
+  }
+
   async findView(id: number): Promise<ScheduleView | null> {
     return findView(db, id);
+  }
+
+  /** Finds IDs of SCHEDULED sessions whose `waktuSelesai` has passed the cutoff. */
+  async findAutoCompleteCandidateIds(cutoff: Date): Promise<number[]> {
+    const rows = await db.orm.public.Schedules.where((s) =>
+      and(s.status.eq('SCHEDULED'), s.waktuSelesai.lte(cutoff)),
+    )
+      .select('id')
+      .orderBy((s) => s.waktuSelesai.asc())
+      .orderBy((s) => s.id.asc())
+      .all();
+    return rows.map((row) => Number(row.id));
   }
 }
 
@@ -97,6 +188,12 @@ function scheduleTx(tx: Queryable): ScheduleTx {
   return {
     async lockProfession(id) {
       return Boolean(await orm.Professions.where({ id }).forUpdate().first());
+    },
+    async isProfessionActive(id) {
+      const row = await orm.Professions.where({ id })
+        .include('profession_user')
+        .first();
+      return Boolean(row?.profession_user?.isActive);
     },
     async lockRoom(id) {
       return Boolean(await orm.Rooms.where({ id }).forUpdate().first());
@@ -122,19 +219,25 @@ function scheduleTx(tx: Queryable): ScheduleTx {
         .all();
       return rows
         .map(toView)
-        .filter((row) => row.id !== q.excludeId);
+        .filter(
+          (row) =>
+            row.id !== q.excludeId &&
+            row.status !== 'CANCELLED' &&
+            row.status !== 'NO_SHOW',
+        );
     },
     async findOrCreateClientId(nama) {
-      // Idempotent under concurrency: Clients.nama is unique.
-      const client = await orm.Clients.upsert({
-        create: { nama },
-        update: {},
-        conflictOn: { nama },
-      });
-      return Number(client.id);
+      const existing = await orm.Clients.where({ nama })
+        .orderBy((c) => c.id.asc())
+        .first();
+      if (existing) {
+        return Number(existing.id);
+      }
+      const created = await orm.Clients.create({ nama });
+      return Number(created.id);
     },
     async insert(data) {
-      const row = await orm.Schedules.create({ ...data, status: false });
+      const row = await orm.Schedules.create({ ...data, status: 'SCHEDULED' });
       return Number(row.id);
     },
     async update(id, data) {
@@ -147,6 +250,12 @@ function scheduleTx(tx: Queryable): ScheduleTx {
       await orm.Schedules.where({ id }).delete();
     },
     findView: (id) => findView(tx, id),
+    async insertLog(entry) {
+      await orm.Logs.create({
+        ...entry,
+        actorType: entry.actorType ?? 'USER',
+      });
+    },
   };
 }
 

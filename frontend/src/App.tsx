@@ -1,4 +1,4 @@
-﻿import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import {
   GuestOnly,
@@ -12,6 +12,8 @@ import { CancelSuccessPage } from './pages/CancelSuccessPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { GuidePage } from './pages/GuidePage'
 import { LoginPage } from './pages/LoginPage'
+import { MasterDataPage } from './pages/admin/MasterDataPage'
+import { StaffManagementPage } from './pages/admin/StaffManagementPage'
 import { OwnerChangeLogsPage } from './pages/owner/OwnerChangeLogsPage'
 import { OwnerDashboardPage } from './pages/owner/OwnerDashboardPage'
 import { OwnerHistoryPage } from './pages/owner/OwnerHistoryPage'
@@ -68,6 +70,8 @@ export function App() {
                   element={<PsychologistAvailabilityPage />}
                 />
                 <Route path="/history" element={<ServiceHistoryPage />} />
+                <Route path="/admin/master-data" element={<MasterDataPage />} />
+                <Route path="/admin/staff" element={<StaffManagementPage />} />
                 <Route path="/user-data" element={<UserDataPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/guide" element={<GuidePage />} />
@@ -96,6 +100,10 @@ export function App() {
                 <Route
                   path="/owner/schedules"
                   element={<OwnerScheduleCalendarPage />}
+                />
+                <Route
+                  path="/owner/availability"
+                  element={<PsychologistAvailabilityPage />}
                 />
                 <Route
                   path="/owner/change-logs"

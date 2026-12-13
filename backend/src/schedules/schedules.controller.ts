@@ -15,6 +15,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { Role, type User } from '../users/user.js';
 import {
   CreateScheduleDto,
+  ListScheduleHistoryQueryDto,
   ListSchedulesQueryDto,
   UpdateScheduleDto,
   UpdateScheduleStatusDto,
@@ -31,6 +32,16 @@ export class SchedulesController {
     return this.schedulesService.list(user, query);
   }
 
+  /** GET /schedules/history — past sessions (waktuSelesai < now), RBAC-enforced & paginated. */
+  @Roles(Role.ADMIN, Role.OWNER, Role.STAFF)
+  @Get('history')
+  listHistory(
+    @CurrentUser() user: User,
+    @Query() query: ListScheduleHistoryQueryDto,
+  ) {
+    return this.schedulesService.listHistory(user, query);
+  }
+
   @Get(':id')
   findOne(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.schedulesService.findOne(user, id);
@@ -38,29 +49,34 @@ export class SchedulesController {
 
   @Roles(Role.ADMIN)
   @Post()
-  create(@Body() dto: CreateScheduleDto) {
-    return this.schedulesService.create(dto);
+  create(@CurrentUser() user: User, @Body() dto: CreateScheduleDto) {
+    return this.schedulesService.create(dto, user);
   }
 
   @Roles(Role.ADMIN)
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateScheduleDto) {
-    return this.schedulesService.update(id, dto);
+  update(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateScheduleDto,
+  ) {
+    return this.schedulesService.update(id, dto, user);
   }
 
   @Roles(Role.ADMIN)
   @Patch(':id/status')
   updateStatus(
+    @CurrentUser() user: User,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateScheduleStatusDto,
   ) {
-    return this.schedulesService.updateStatus(id, dto.status);
+    return this.schedulesService.updateStatus(id, dto.status, user);
   }
 
   @Roles(Role.ADMIN)
   @Delete(':id')
   @HttpCode(204)
-  async remove(@Param('id', ParseIntPipe) id: number) {
-    await this.schedulesService.remove(id);
+  async remove(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    await this.schedulesService.remove(id, user);
   }
 }

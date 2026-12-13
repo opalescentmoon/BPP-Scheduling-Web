@@ -1,0 +1,166 @@
+[
+  {
+    "id": "column.public.Logs.actorType",
+    "label": "Add column \"actorType\" to \"Logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "actorType",
+        "table": "Logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"actorType\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Logs",
+          "actorType"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"actorType\" on \"Logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"actorType\"",
+        "sql": "ALTER TABLE \"public\".\"Logs\" ADD COLUMN \"actorType\" text DEFAULT 'USER' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"actorType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Logs",
+          "actorType"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"actorType\" on \"Logs\""
+        }
+      },
+      {
+        "description": "verify column \"actorType\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Logs",
+          "actorType",
+          "text"
+        ]
+      },
+      {
+        "description": "verify column \"actorType\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Logs",
+          "actorType",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.Logs.userId",
+    "label": "Drop NOT NULL on \"Logs\".\"userId\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "userId",
+        "table": "Logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"userId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Logs",
+          "userId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"userId\" on \"Logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"userId\"",
+        "sql": "ALTER TABLE \"public\".\"Logs\" ALTER COLUMN \"userId\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"userId\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Logs",
+          "userId",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Logs.Logs_actorType_check_22fc4720",
+    "label": "Add check constraint \"Logs_actorType_check_22fc4720\" on \"Logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Logs_actorType_check_22fc4720",
+        "table": "Logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Logs_actorType_check_22fc4720\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Logs_actorType_check_22fc4720",
+          "public",
+          "\"public\".\"Logs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Logs_actorType_check_22fc4720\" on \"Logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Logs_actorType_check_22fc4720\"",
+        "sql": "ALTER TABLE \"public\".\"Logs\" ADD CONSTRAINT \"Logs_actorType_check_22fc4720\" CHECK (\"actorType\" IN ('USER', 'SYSTEM'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"Logs_actorType_check_22fc4720\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "Logs_actorType_check_22fc4720",
+          "public",
+          "\"public\".\"Logs\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

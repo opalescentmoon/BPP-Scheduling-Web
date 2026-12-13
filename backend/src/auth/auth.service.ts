@@ -9,6 +9,11 @@ import {
   type AuthTokenMeta,
   DEFAULT_JWT_EXPIRES_IN,
   type JwtPayload,
+  SUDO_TOKEN_COOKIE,
+  SUDO_TTL_MS,
+  SUDO_TTL_SECONDS,
+  type SudoJwtPayload,
+  type SudoSessionResponse,
 } from './auth.types.js';
 import { TokenRevocationService } from './token-revocation.service.js';
 
@@ -53,12 +58,18 @@ export class AuthService {
   ) {}
 
   async issueAccessToken(user: User): Promise<string> {
+    const jti = randomUUID();
     const payload: JwtPayload = {
       sub: user.id,
       username: user.username,
       role: user.role,
-      jti: randomUUID(),
+      jti,
     };
+    const expiresIn =
+      this.configService.get<string>('JWT_EXPIRES_IN') ??
+      DEFAULT_JWT_EXPIRES_IN;
+    const ttlMs = parseDurationMs(expiresIn, DEFAULT_COOKIE_MAX_AGE_MS);
+    this.tokenRevocationService.registerToken(user.id, jti, Date.now() + ttlMs);
     return this.jwtService.signAsync(payload);
   }
 
@@ -88,5 +99,88 @@ export class AuthService {
     if (tokenMeta?.jti) {
       this.tokenRevocationService.revoke(tokenMeta.jti, tokenMeta.exp);
     }
+  }
+
+  revokeUserSessions(userId: number): void {
+    const expiresIn =
+      this.configService.get<string>('JWT_EXPIRES_IN') ??
+      DEFAULT_JWT_EXPIRES_IN;
+    const ttlMs = parseDurationMs(expiresIn, DEFAULT_COOKIE_MAX_AGE_MS);
+    this.tokenRevocationService.revokeUserSessions(userId, ttlMs);
+  }
+
+  async issueSudoToken(user: User): Promise<SudoSessionResponse> {
+    const nowMs = Date.now();
+    const jti = randomUUID();
+    const payload: SudoJwtPayload = {
+      sub: user.id,
+      role: user.role,
+      purpose: 'sudo',
+      jti,
+    };
+    const sudoToken = await this.jwtService.signAsync(payload, {
+      expiresIn: SUDO_TTL_SECONDS,
+    });
+    this.tokenRevocationService.registerToken(
+      user.id,
+      jti,
+      nowMs + SUDO_TTL_MS,
+    );
+    return {
+      sudoToken,
+      verifiedAt: new Date(nowMs).toISOString(),
+      expiresAt: new Date(nowMs + SUDO_TTL_MS).toISOString(),
+      expiresInSeconds: SUDO_TTL_SECONDS,
+    };
+  }
+
+  async verifySudoToken(
+    token: string,
+    expectedUserId: number,
+  ): Promise<SudoJwtPayload | null> {
+    try {
+      const payload = await this.jwtService.verifyAsync<SudoJwtPayload>(token);
+      if (
+        payload?.purpose !== 'sudo' ||
+        typeof payload.sub !== 'number' ||
+        payload.sub !== expectedUserId ||
+        typeof payload.jti !== 'string' ||
+        !payload.jti
+      ) {
+        return null;
+      }
+      if (
+        this.tokenRevocationService.isRevoked(payload.jti) ||
+        this.tokenRevocationService.isUserRevoked(
+          payload.sub,
+          payload.iat,
+          payload.jti,
+        )
+      ) {
+        return null;
+      }
+      return payload;
+    } catch {
+      return null;
+    }
+  }
+
+  getSudoCookieOptions(): CookieOptions {
+    return {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: this.configService.get<string>('NODE_ENV') === 'production',
+      path: '/',
+      maxAge: SUDO_TTL_MS,
+    };
+  }
+
+  setSudoCookie(res: Response, sudoToken: string): void {
+    res.cookie(SUDO_TOKEN_COOKIE, sudoToken, this.getSudoCookieOptions());
+  }
+
+  clearSudoCookie(res: Response): void {
+    const { maxAge: _maxAge, ...clearOptions } = this.getSudoCookieOptions();
+    res.clearCookie(SUDO_TOKEN_COOKIE, clearOptions);
   }
 }

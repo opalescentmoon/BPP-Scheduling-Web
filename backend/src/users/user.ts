@@ -1,4 +1,4 @@
-﻿export const Role = {
+export const Role = {
   ADMIN: 'ADMIN',
   OWNER: 'OWNER',
   STAFF: 'STAFF',
@@ -49,9 +49,10 @@ export interface UserProfession {
 export interface User {
   id: number;
   username: string;
-  nik: string;
+  nik: string | null;
   email: string;
   nama: string;
   role: Role;
+  isActive: boolean;
   profession: UserProfession | null;
 }

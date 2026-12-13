@@ -1,16 +1,29 @@
-import { AlertTriangle, CalendarX2, Lock } from 'lucide-react'
+import {
+  AlertTriangle,
+  CalendarX2,
+  CheckCircle2,
+  Lock,
+  RefreshCw,
+} from 'lucide-react'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { MobileHeader } from '../components/MobileHeader'
 import { MobileShell } from '../components/MobileShell'
+import {
+  ScheduleStatusBadge,
+  UpdateScheduleStatusModal,
+} from '../components/ScheduleStatusControls'
+import {
+  getAllowedNextStatuses,
+  SCHEDULE_STATUS_META,
+} from '../constants/scheduleStatus'
 import { EmptyStateCard, ListSkeleton } from '../components/StateCards'
 import { useScheduling } from '../context/schedulingStore'
 import {
   useCreateScheduleMutation,
   useScheduleLookups,
   useUpdateScheduleMutation,
-  useUpdateScheduleStatusMutation,
 } from '../hooks/useSchedules'
 import { getApiErrorMessage } from '../services/apiClient'
 import { getScheduleConflicts } from '../services/scheduleApi'
@@ -59,7 +72,9 @@ export function ScheduleFormPage() {
             description="Jadwal ini mungkin sudah dibatalkan oleh admin lain. Daftar jadwal telah diperbarui."
           />
         </div>
-      ) : existing && isScheduleLocked(existing.tanggal) ? (
+      ) : existing &&
+        (isScheduleLocked(existing.tanggal) ||
+          existing.status !== 'SCHEDULED') ? (
         <LockedSchedule schedule={existing} />
       ) : (
         // Keyed so the form re-initialises if the edited schedule changes underneath us.
@@ -71,11 +86,13 @@ export function ScheduleFormPage() {
 
 function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
   const navigate = useNavigate()
+  const { currentUser } = useScheduling()
   const { clients, professions, rooms, services } = useScheduleLookups()
   const createMutation = useCreateScheduleMutation()
   const updateMutation = useUpdateScheduleMutation()
   const isSaving = createMutation.isPending || updateMutation.isPending
   const minDate = firstBookableDate()
+  const [statusModalOpen, setStatusModalOpen] = useState(false)
 
   const [clientName, setClientName] = useState(existing?.client.nama ?? '')
   const [professionId, setProfessionId] = useState(existing?.professionId ?? 0)
@@ -144,9 +161,12 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
       className="flex-1 flex flex-col justify-between px-6 py-5 overflow-y-auto"
     >
       <div>
-        <h2 className="text-lg font-extrabold text-slate-900 dark:text-white mb-4">
-          Jadwal Layanan
-        </h2>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+            Jadwal Layanan
+          </h2>
+          {existing && <ScheduleStatusBadge status={existing.status} />}
+        </div>
 
         {error && (
           <div
@@ -312,17 +332,33 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
       </div>
 
       {existing && (
-        <div className="pt-6">
+        <div className="pt-6 space-y-2.5">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => setStatusModalOpen(true)}
+            className="w-full h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Ubah Status Jadwal</span>
+          </button>
           <button
             type="button"
             disabled={isSaving}
             onClick={() => navigate(`/schedule/${existing.id}/cancel`)}
             className="w-full h-10 rounded-lg bg-[#EA4335] hover:bg-red-600 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition disabled:opacity-60"
           >
-            Batalkan Jadwal Layanan
+            Hapus Jadwal Layanan
           </button>
         </div>
       )}
+
+      <UpdateScheduleStatusModal
+        schedule={statusModalOpen && existing ? existing : null}
+        role={currentUser?.role}
+        onClose={() => setStatusModalOpen(false)}
+        onSuccess={() => navigate('/schedules')}
+      />
     </form>
   )
 }
@@ -362,39 +398,39 @@ function ConflictList({ conflicts }: { conflicts: ScheduleConflict[] }) {
   )
 }
 
-/** Hari-H or past schedules: details are frozen, only the session status can change. */
+/** Hari-H, past, or non-SCHEDULED sessions: details are frozen; allowed status transitions remain available. */
 function LockedSchedule({ schedule }: { schedule: ScheduleWithRelations }) {
   const navigate = useNavigate()
-  const statusMutation = useUpdateScheduleStatusMutation()
-  const [error, setError] = useState('')
-
-  const toggleStatus = async () => {
-    setError('')
-    try {
-      await statusMutation.mutateAsync({
-        id: schedule.id,
-        status: !schedule.status,
-      })
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Gagal mengubah status sesi.'))
-    }
-  }
+  const { currentUser } = useScheduling()
+  const [modalOpen, setModalOpen] = useState(false)
+  const [notice, setNotice] = useState('')
+  const allowedNext = getAllowedNextStatuses(schedule.status, currentUser?.role)
 
   return (
     <main className="flex-1 px-6 py-5 space-y-4 overflow-y-auto">
       <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-300 flex gap-2">
         <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
         <p>
-          Jadwal ini jatuh pada hari ini (hari-H) atau sudah lewat, sehingga
-          tidak dapat diubah maupun dibatalkan. Anda hanya dapat memperbarui
-          status sesi.
+          {schedule.status !== 'SCHEDULED'
+            ? `Detail jadwal tidak dapat diubah karena status sesi saat ini adalah ${SCHEDULE_STATUS_META[schedule.status].label}.`
+            : 'Jadwal ini jatuh pada hari ini (hari-H) atau sudah lewat, sehingga detailnya tidak dapat diubah maupun dihapus. Anda dapat memperbarui status sesi di bawah ini.'}
         </p>
       </div>
 
+      {notice && (
+        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 px-3.5 py-2.5 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+
       <article className="rounded-2xl p-4 border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-800/90">
-        <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wide">
-          Klien {schedule.client.kodeKlien}: {schedule.client.nama}
-        </h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wide">
+            Klien {schedule.client.kodeKlien}: {schedule.client.nama}
+          </h3>
+          <ScheduleStatusBadge status={schedule.status} />
+        </div>
         <div className="mt-2 space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
           <p>Dengan : {schedule.profession.nama}</p>
           <p>
@@ -405,33 +441,28 @@ function LockedSchedule({ schedule }: { schedule: ScheduleWithRelations }) {
           <p>
             Jam : {formatTimeRangeWIB(schedule.waktuMulai, schedule.waktuSelesai)}
           </p>
-          <p>
-            Status : {schedule.status ? 'Sudah Selesai' : 'Belum Selesai'}
-          </p>
+          <p>Status : {SCHEDULE_STATUS_META[schedule.status].label}</p>
         </div>
       </article>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-300"
+      {allowedNext.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            setNotice('')
+            setModalOpen(true)
+          }}
+          className="w-full h-10 rounded-lg bg-[#1D74F5] hover:bg-[#1663D6] active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-1.5"
         >
-          {error}
-        </div>
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>
+            {schedule.status === 'COMPLETED'
+              ? 'Koreksi Status Sesi'
+              : 'Perbarui Status Sesi'}
+          </span>
+        </button>
       )}
 
-      <button
-        type="button"
-        disabled={statusMutation.isPending}
-        onClick={() => void toggleStatus()}
-        className="w-full h-10 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition disabled:opacity-60"
-      >
-        {statusMutation.isPending
-          ? 'Menyimpan…'
-          : schedule.status
-            ? 'Tandai Belum Selesai'
-            : 'Tandai Sesi Selesai'}
-      </button>
       <button
         type="button"
         onClick={() => navigate('/schedules')}
@@ -439,6 +470,17 @@ function LockedSchedule({ schedule }: { schedule: ScheduleWithRelations }) {
       >
         Kembali ke Jadwal
       </button>
+
+      <UpdateScheduleStatusModal
+        schedule={modalOpen ? schedule : null}
+        role={currentUser?.role}
+        onClose={() => setModalOpen(false)}
+        onSuccess={(updated) => {
+          setNotice(
+            `Status jadwal diperbarui menjadi ${SCHEDULE_STATUS_META[updated.status].label}.`,
+          )
+        }}
+      />
     </main>
   )
 }

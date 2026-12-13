@@ -1,4 +1,4 @@
-﻿import { Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { db } from '../../prisma/db.js';
 import type { Keahlian, Profesi, Role, User, UserProfession } from './user.js';
 
@@ -104,10 +104,11 @@ export function extractUniqueUserField(error: unknown): UniqueUserField | null {
 interface UserRow {
   id: number;
   username: string;
-  nik: string;
+  nik: string | null;
   email: string;
   nama: string;
   role: string;
+  isActive: boolean;
 }
 
 interface ProfessionRow {
@@ -266,10 +267,11 @@ export class UsersRepository {
 const toUser = (row: UserRow, profession: ProfessionRow | null): User => ({
   id: Number(row.id),
   username: row.username,
-  nik: row.nik,
+  nik: row.nik ?? null,
   email: row.email,
   nama: row.nama,
   role: row.role as Role,
+  isActive: row.isActive,
   profession: profession ? toProfession(profession) : null,
 });
 

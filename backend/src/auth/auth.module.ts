@@ -9,6 +9,7 @@ import { DEFAULT_JWT_EXPIRES_IN, DEFAULT_JWT_SECRET } from './auth.types.js';
 import { CredentialsService } from './credentials.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
+import { SudoGuard } from './guards/sudo.guard.js';
 import { JwtStrategy } from './jwt.strategy.js';
 import { TokenRevocationService } from './token-revocation.service.js';
 
@@ -37,7 +38,15 @@ type JwtExpiresIn = NonNullable<JwtModuleOptions['signOptions']>['expiresIn'];
     JwtStrategy,
     JwtAuthGuard,
     RolesGuard,
+    SudoGuard,
   ],
-  exports: [AuthService, JwtAuthGuard, RolesGuard, PassportModule, JwtModule],
+  exports: [
+    AuthService,
+    JwtAuthGuard,
+    RolesGuard,
+    SudoGuard,
+    PassportModule,
+    JwtModule,
+  ],
 })
 export class AuthModule {}

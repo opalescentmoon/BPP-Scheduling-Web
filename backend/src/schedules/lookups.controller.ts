@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { Role } from '../users/user.js';
 import { LookupsRepository } from './lookups.repository.js';
@@ -18,10 +18,14 @@ export class LookupsController {
     return this.lookups.services();
   }
 
-  /** Psikolog and Terapis that a schedule can be assigned to. */
+  /**
+   * Psikolog and Terapis that a schedule can be assigned to.
+   * Defaults to active accounts only (`isActive = true`); pass `includeInactive=true`
+   * for historical filters such as Session History.
+   */
   @Get('professions')
-  professions() {
-    return this.lookups.professions();
+  professions(@Query('includeInactive') includeInactive?: string) {
+    return this.lookups.professions(includeInactive === 'true');
   }
 
   /** Client names are only needed by the admin's schedule form. */

@@ -1,4 +1,4 @@
-﻿import axios from 'axios'
+import axios from 'axios'
 import type {
   AuthResponse,
   LoginPayload,
@@ -10,6 +10,7 @@ import {
   clearStoredAccessToken,
   setStoredAccessToken,
 } from './apiClient'
+import { clearStoredSudoSession } from './sudoService'
 
 export const AUTH_ENDPOINTS = {
   signIn: '/auth/sign-in',
@@ -55,6 +56,7 @@ export async function signOut(): Promise<void> {
     }
   } finally {
     clearStoredAccessToken()
+    clearStoredSudoSession()
   }
 }
 

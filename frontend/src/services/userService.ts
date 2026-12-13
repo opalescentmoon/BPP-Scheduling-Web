@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   ScheduleChangeSnapshot,
   UpdateEmailPayload,
   UpdatePasswordPayload,
@@ -70,6 +70,25 @@ export function parseScheduleSnapshot(
         waktuSelesai:
           typeof obj.waktuSelesai === 'string' ? obj.waktuSelesai : '-',
         ruangan: typeof obj.ruangan === 'string' ? obj.ruangan : '-',
+        status:
+          typeof obj.status === 'string' || typeof obj.status === 'boolean'
+            ? (obj.status as ScheduleChangeSnapshot['status'])
+            : undefined,
+        statusBefore:
+          typeof obj.statusBefore === 'string'
+            ? (obj.statusBefore as ScheduleChangeSnapshot['statusBefore'])
+            : undefined,
+        statusAfter:
+          typeof obj.statusAfter === 'string'
+            ? (obj.statusAfter as ScheduleChangeSnapshot['statusAfter'])
+            : undefined,
+        source: typeof obj.source === 'string' ? obj.source : undefined,
+        actorType:
+          obj.actorType === 'SYSTEM' || obj.actorType === 'USER'
+            ? obj.actorType
+            : undefined,
+        actorRole: typeof obj.actorRole === 'string' ? obj.actorRole : undefined,
+        reason: typeof obj.reason === 'string' ? obj.reason : undefined,
       }
     }
   } catch {

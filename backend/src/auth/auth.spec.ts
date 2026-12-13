@@ -1,4 +1,4 @@
-﻿import {
+import {
   ConflictException,
   Controller,
   ForbiddenException,
@@ -93,6 +93,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: data.email,
             nama: data.nama,
             role: Role.STAFF,
+            isActive: true,
             profession: null,
           };
           stored.push({ user, passwordHash: data.passwordHash });
@@ -124,6 +125,7 @@ describe('Authentication & Multi-Role RBAC', () => {
         email: 'budi@example.com',
         nama: 'Budi Santoso',
         role: Role.STAFF,
+        isActive: true,
         profession: null,
       });
       expect(stored[0].passwordHash).not.toBe('secret1234');
@@ -185,6 +187,13 @@ describe('Authentication & Multi-Role RBAC', () => {
       expect(await service.verify('budi', 'secret1234')).toEqual(registered);
       expect(await service.verify('budi', 'wrong-pass')).toBeNull();
       expect(await service.verify('unknown', 'secret1234')).toBeNull();
+
+      // Deactivated account is rejected on login even with valid password
+      stored[0].user.isActive = false;
+      await expect(service.verify('budi', 'secret1234')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      stored[0].user.isActive = true;
     });
 
     it('maps Prisma P2002 and Postgres 23505 unique errors on create to 409 ConflictException', async () => {
@@ -242,6 +251,7 @@ describe('Authentication & Multi-Role RBAC', () => {
         email: 'owner1@example.com',
         nama: 'Owner Satu',
         role: Role.OWNER,
+        isActive: true,
         profession: null,
       };
       const usersRepository = {
@@ -275,6 +285,31 @@ describe('Authentication & Multi-Role RBAC', () => {
       await expect(strategy.validate(req, payload)).rejects.toThrow(
         UnauthorizedException,
       );
+
+      // Per-user session revocation immediately blocks active tokens for that user
+      const freshPayload = { ...payload, jti: 'token-456', iat: Math.floor(Date.now() / 1000) };
+      revocationService.registerToken(42, freshPayload.jti, Date.now() + 3600_000);
+      await expect(strategy.validate(req, freshPayload)).resolves.toEqual(user);
+
+      revocationService.revokeUserSessions(42);
+      await expect(strategy.validate(req, freshPayload)).rejects.toThrow(
+        UnauthorizedException,
+      );
+
+      // Token registered after reactivation succeeds while old token remains revoked
+      const reactivatedPayload = { ...payload, jti: 'token-789', iat: Math.floor(Date.now() / 1000) };
+      revocationService.registerToken(42, reactivatedPayload.jti, Date.now() + 3600_000);
+      await expect(strategy.validate(req, reactivatedPayload)).resolves.toEqual(user);
+      await expect(strategy.validate(req, freshPayload)).rejects.toThrow(
+        UnauthorizedException,
+      );
+
+      // Inactive DB user is always rejected with 401
+      user.isActive = false;
+      await expect(strategy.validate(req, reactivatedPayload)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      user.isActive = true;
     });
   });
 
@@ -303,6 +338,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'staff@example.com',
             nama: 'Staff',
             role: Role.STAFF,
+            isActive: true,
             profession: null,
           }),
         ),
@@ -324,6 +360,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'admin@example.com',
             nama: 'Admin',
             role: Role.ADMIN,
+            isActive: true,
             profession: null,
           }),
         ),
@@ -338,6 +375,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'owner@example.com',
             nama: 'Owner',
             role: Role.OWNER,
+            isActive: true,
             profession: null,
           }),
         ),
@@ -352,6 +390,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'staff@example.com',
             nama: 'Staff',
             role: Role.STAFF,
+            isActive: true,
             profession: null,
           }),
         ),
@@ -372,6 +411,7 @@ describe('Authentication & Multi-Role RBAC', () => {
     let mockUsersRepository: {
       findById: ReturnType<typeof vi.fn>;
       findCredentials: ReturnType<typeof vi.fn>;
+      findPasswordHash: ReturnType<typeof vi.fn>;
       findTakenField: ReturnType<typeof vi.fn>;
       create: ReturnType<typeof vi.fn>;
       updatePasswordHash: ReturnType<typeof vi.fn>;
@@ -388,6 +428,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'admin@bpp.test',
             nama: 'Admin BPP',
             role: Role.ADMIN,
+            isActive: true,
             profession: null,
           },
           passwordHash,
@@ -400,6 +441,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'owner@bpp.test',
             nama: 'Owner BPP',
             role: Role.OWNER,
+            isActive: true,
             profession: null,
           },
           passwordHash,
@@ -412,6 +454,7 @@ describe('Authentication & Multi-Role RBAC', () => {
             email: 'staff@bpp.test',
             nama: 'Staff BPP',
             role: Role.STAFF,
+            isActive: true,
             profession: null,
           },
           passwordHash,
@@ -428,6 +471,12 @@ describe('Authentication & Multi-Role RBAC', () => {
         findCredentials: vi.fn(async (username: string) => {
           return seededUsers[username] ?? null;
         }),
+        findPasswordHash: vi.fn(async (id: number) => {
+          const found = Object.values(seededUsers).find(
+            (entry) => entry.user.id === Number(id),
+          );
+          return found?.passwordHash ?? null;
+        }),
         findTakenField: vi.fn(async () => null),
         create: vi.fn(async (data: CreateUserInput) => ({
           id: 4,
@@ -436,6 +485,7 @@ describe('Authentication & Multi-Role RBAC', () => {
           email: data.email,
           nama: data.nama,
           role: data.role ?? Role.STAFF,
+          isActive: true,
           profession: { id: 1, ...data.profession },
         })),
         updatePasswordHash: vi.fn(async () => undefined),
@@ -525,6 +575,7 @@ describe('Authentication & Multi-Role RBAC', () => {
         email: 'newstaff@bpp.test',
         nama: 'New Staff',
         role: Role.STAFF,
+        isActive: true,
         profession: {
           id: 1,
           jenisProfesi: 'PSIKOLOG',
@@ -636,6 +687,85 @@ describe('Authentication & Multi-Role RBAC', () => {
         .get('/auth/me')
         .set('Authorization', `Bearer ${adminLogin.body.accessToken}`)
         .expect(401);
+    });
+
+    it('verifies admin password on POST /auth/verify-sudo and issues 15-minute sudo token & HttpOnly cookie', async () => {
+      const adminLogin = await request(app.getHttpServer())
+        .post('/auth/sign-in')
+        .send({ username: 'admin', password: 'password123' })
+        .expect(200);
+
+      const staffLogin = await request(app.getHttpServer())
+        .post('/auth/sign-in')
+        .send({ username: 'staff', password: 'password123' })
+        .expect(200);
+
+      // Non-admin cannot verify sudo
+      await request(app.getHttpServer())
+        .post('/auth/verify-sudo')
+        .set('Authorization', `Bearer ${staffLogin.body.accessToken}`)
+        .send({ password: 'password123' })
+        .expect(403);
+
+      // Wrong admin password returns 400 (does not trigger 401 session logout)
+      await request(app.getHttpServer())
+        .post('/auth/verify-sudo')
+        .set('Authorization', `Bearer ${adminLogin.body.accessToken}`)
+        .send({ password: 'wrong-password' })
+        .expect(400);
+
+      // Valid admin password returns 15-minute sudo token + sets sudo_token cookie
+      const sudoRes = await request(app.getHttpServer())
+        .post('/auth/verify-sudo')
+        .set('Authorization', `Bearer ${adminLogin.body.accessToken}`)
+        .send({ password: 'password123' })
+        .expect(200);
+
+      expect(typeof sudoRes.body.sudoToken).toBe('string');
+      expect(sudoRes.body.expiresInSeconds).toBe(900);
+      expect(Date.parse(sudoRes.body.expiresAt) - Date.parse(sudoRes.body.verifiedAt)).toBe(
+        15 * 60 * 1000,
+      );
+
+      const setCookieHeader = sudoRes.headers['set-cookie'];
+      const cookies = Array.isArray(setCookieHeader)
+        ? setCookieHeader
+        : setCookieHeader
+          ? [setCookieHeader]
+          : [];
+      const sudoCookie = cookies.find((c: string) => c.startsWith('sudo_token='));
+      expect(sudoCookie).toBeDefined();
+      expect(sudoCookie).toContain('HttpOnly');
+      expect(sudoCookie).toContain('Max-Age=900');
+    });
+
+    it('rejects login and immediately returns 401 for active sessions when user becomes inactive', async () => {
+      const staffLogin = await request(app.getHttpServer())
+        .post('/auth/sign-in')
+        .send({ username: 'staff', password: 'password123' })
+        .expect(200);
+
+      // Active token works before deactivation
+      await request(app.getHttpServer())
+        .get('/auth/me')
+        .set('Authorization', `Bearer ${staffLogin.body.accessToken}`)
+        .expect(200);
+
+      // Deactivate user account -> immediate 401 on active token and login rejected
+      seededUsers.staff.user.isActive = false;
+      try {
+        await request(app.getHttpServer())
+          .get('/auth/me')
+          .set('Authorization', `Bearer ${staffLogin.body.accessToken}`)
+          .expect(401);
+
+        await request(app.getHttpServer())
+          .post('/auth/sign-in')
+          .send({ username: 'staff', password: 'password123' })
+          .expect(401);
+      } finally {
+        seededUsers.staff.user.isActive = true;
+      }
     });
   });
 });

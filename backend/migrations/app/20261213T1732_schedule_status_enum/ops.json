@@ -1,0 +1,188 @@
+[
+  {
+    "id": "dropDefault.Schedules.status",
+    "label": "Drop default on \"Schedules\".\"status\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "status",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"status\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Schedules",
+          "status"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"status\" on \"Schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop default on \"status\"",
+        "sql": "ALTER TABLE \"public\".\"Schedules\" ALTER COLUMN \"status\" DROP DEFAULT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"status\" has no default",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"column_default\" IS NULL)) AS \"result\"",
+        "params": [
+          "public",
+          "Schedules",
+          "status"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterType.Schedules.status",
+    "label": "Alter type of \"Schedules\".\"status\" to text",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "status",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"status\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Schedules",
+          "status"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"status\" on \"Schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"status\" to text",
+        "sql": "ALTER TABLE \"public\".\"Schedules\" ALTER COLUMN \"status\" TYPE text USING CASE WHEN \"status\" THEN 'COMPLETED' ELSE 'SCHEDULED' END",
+        "meta": {
+          "convertedColumn": {
+            "table": "Schedules",
+            "column": "status",
+            "by": "conversion"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"status\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Schedules",
+          "status",
+          "text"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "setDefault.Schedules.status",
+    "label": "Set default on \"Schedules\".\"status\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "status",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"status\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Schedules",
+          "status"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"status\" on \"Schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set default on \"status\"",
+        "sql": "ALTER TABLE \"public\".\"Schedules\" ALTER COLUMN \"status\" SET DEFAULT 'SCHEDULED'"
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "checkConstraint.Schedules.Schedules_status_check_beb51119",
+    "label": "Add check constraint \"Schedules_status_check_beb51119\" on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Schedules_status_check_beb51119",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Schedules_status_check_beb51119\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Schedules_status_check_beb51119",
+          "public",
+          "\"public\".\"Schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Schedules_status_check_beb51119\" on \"Schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Schedules_status_check_beb51119\"",
+        "sql": "ALTER TABLE \"public\".\"Schedules\" ADD CONSTRAINT \"Schedules_status_check_beb51119\" CHECK (\"status\" IN ('SCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"Schedules_status_check_beb51119\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "Schedules_status_check_beb51119",
+          "public",
+          "\"public\".\"Schedules\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

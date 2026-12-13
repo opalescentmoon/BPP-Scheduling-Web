@@ -1,18 +1,24 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Role, type User } from '../users/user.js';
 import {
+  buildScheduleLogSnapshot,
   formatJakartaTime,
   isAfterToday,
   isValidDate,
+  type ScheduleLogSnapshotMeta,
   toJakartaInstant,
 } from './schedule-rules.js';
+import { SessionAutoCompleteService } from './session-auto-complete.service.js';
 import type {
   CreateScheduleDto,
+  ListScheduleHistoryQueryDto,
   ListSchedulesQueryDto,
   UpdateScheduleDto,
 } from './schedules.dto.js';
@@ -22,11 +28,18 @@ import {
   type ScheduleWrite,
   SchedulesRepository,
 } from './schedules.repository.js';
-import type { ScheduleConflict, ScheduleView } from './schedules.types.js';
+import type {
+  ScheduleConflict,
+  ScheduleHistoryResponse,
+  ScheduleStatus,
+  ScheduleView,
+} from './schedules.types.js';
 
 export const SCHEDULE_MESSAGES = {
   notFound: 'Jadwal tidak ditemukan',
   professionNotFound: 'Psikolog/Terapis tidak ditemukan',
+  professionInactive:
+    'Psikolog/Terapis sudah nonaktif dan tidak dapat dijadwalkan',
   roomNotFound: 'Ruangan tidak ditemukan',
   serviceNotFound: 'Layanan tidak ditemukan',
   invalidDate: 'Tanggal tidak valid',
@@ -39,17 +52,27 @@ export const SCHEDULE_MESSAGES = {
     'Jadwal yang jatuh pada hari ini (hari-H) atau yang sudah lewat tidak dapat diubah.',
   sameDayDelete:
     'Jadwal yang jatuh pada hari ini (hari-H) atau yang sudah lewat tidak dapat dibatalkan.',
-  statusTooEarly:
-    'Status sesi hanya dapat diubah pada hari-H atau setelah tanggal jadwal.',
+  statusUnchanged: 'Status jadwal sudah sama dengan status saat ini.',
+  statusTransitionForbidden:
+    'Perubahan status jadwal tersebut tidak diperbolehkan.',
+  statusCorrectionAdminOnly:
+    'Koreksi status dari Selesai hanya dapat dilakukan oleh Admin.',
   hasLogs: 'Jadwal tidak dapat dihapus karena sudah memiliki riwayat perubahan.',
+  invalidDateRange: 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai',
+  historyForbidden: 'Anda hanya dapat melihat riwayat pelayanan milik sendiri',
 } as const;
 
 @Injectable()
 export class SchedulesService {
-  constructor(private readonly repository: SchedulesRepository) {}
+  constructor(
+    private readonly repository: SchedulesRepository,
+    @Optional()
+    private readonly autoCompleteService?: SessionAutoCompleteService,
+  ) {}
 
   /** ADMIN and OWNER see every schedule; STAFF only the ones assigned to their profession. */
   async list(user: User, query: ListSchedulesQueryDto): Promise<ScheduleView[]> {
+    await this.autoCompleteService?.syncIfStale();
     if (user.role === Role.STAFF) {
       const professionId = user.profession?.id;
       if (professionId === undefined) return [];
@@ -58,7 +81,73 @@ export class SchedulesService {
     return this.repository.list({ from: query.from, to: query.to });
   }
 
+  /**
+   * Past sessions (`waktuSelesai < now`, WIB).
+   * ADMIN & OWNER can inspect all staff or filter by `staffId`.
+   * STAFF are locked to their own profession and get 403 if requesting another staff's `staffId`.
+   */
+  async listHistory(
+    user: User,
+    query: ListScheduleHistoryQueryDto,
+  ): Promise<ScheduleHistoryResponse> {
+    if (query.from !== undefined && !isValidDate(query.from)) {
+      throw new BadRequestException(SCHEDULE_MESSAGES.invalidDate);
+    }
+    if (query.to !== undefined && !isValidDate(query.to)) {
+      throw new BadRequestException(SCHEDULE_MESSAGES.invalidDate);
+    }
+    if (query.from !== undefined && query.to !== undefined && query.to < query.from) {
+      throw new BadRequestException(SCHEDULE_MESSAGES.invalidDateRange);
+    }
+
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+
+    let professionId: number | undefined;
+    if (user.role === Role.STAFF) {
+      const ownProfessionId = user.profession?.id;
+      if (query.staffId !== undefined && query.staffId !== ownProfessionId) {
+        throw new ForbiddenException(SCHEDULE_MESSAGES.historyForbidden);
+      }
+      if (ownProfessionId === undefined) {
+        return {
+          items: [],
+          meta: { page, limit, total: 0, totalPages: 0 },
+        };
+      }
+      professionId = ownProfessionId;
+    } else {
+      professionId = query.staffId;
+    }
+
+    await this.autoCompleteService?.syncIfStale();
+
+    const { items, total } = await this.repository.listHistory({
+      before: new Date(),
+      professionId,
+      from: query.from,
+      to: query.to,
+      status: query.status,
+      page,
+      limit,
+    });
+
+    return {
+      items: items.map((item) => ({
+        ...item,
+        sessionStatus: item.status,
+      })),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+      },
+    };
+  }
+
   async findOne(user: User, id: number): Promise<ScheduleView> {
+    await this.autoCompleteService?.syncIfStale();
     const view = await this.repository.findView(id);
     if (!view || !canSee(user, view)) {
       throw new NotFoundException(SCHEDULE_MESSAGES.notFound);
@@ -66,7 +155,8 @@ export class SchedulesService {
     return view;
   }
 
-  async create(dto: CreateScheduleDto): Promise<ScheduleView> {
+  /** `actor` is the Admin making the change; when given, the change is written to the audit log. */
+  async create(dto: CreateScheduleDto, actor?: User): Promise<ScheduleView> {
     const slot = buildSlot(dto.tanggal, dto.waktuMulai, dto.waktuSelesai);
     if (!isAfterToday(slot.tanggal)) {
       throw new BadRequestException(SCHEDULE_MESSAGES.sameDayCreate);
@@ -89,11 +179,13 @@ export class SchedulesService {
         serviceId: dto.serviceId,
         ...slot,
       });
-      return (await tx.findView(id))!;
+      const created = (await tx.findView(id))!;
+      if (actor) await logChange(tx, actor, 'CREATED', null, created);
+      return created;
     });
   }
 
-  async update(id: number, dto: UpdateScheduleDto): Promise<ScheduleView> {
+  async update(id: number, dto: UpdateScheduleDto, actor?: User): Promise<ScheduleView> {
     return this.repository.transaction(async (tx) => {
       const existing = await tx.lockSchedule(id);
       if (!existing) {
@@ -125,30 +217,46 @@ export class SchedulesService {
       if (dto.clientName !== undefined) {
         data.clientId = await tx.findOrCreateClientId(dto.clientName);
       }
+      const before = actor ? await tx.findView(id) : null;
       await tx.update(id, data);
-      return (await tx.findView(id))!;
+      const updated = (await tx.findView(id))!;
+      if (actor) await logChange(tx, actor, 'UPDATED', before, updated);
+      return updated;
     });
   }
 
   /**
-   * Marks a session done / not done. Allowed only once the session's day has
-   * come, so it is deliberately exempt from the same-day edit rule.
+   * Manually updates a schedule's status with strict transition validation
+   * and atomic audit logging (`source: "MANUAL"`).
+   * - `SCHEDULED` -> `COMPLETED` | `CANCELLED` | `NO_SHOW` (at any time)
+   * - `COMPLETED` -> `CANCELLED` | `NO_SHOW` (Admin correction only)
    */
-  async updateStatus(id: number, status: boolean): Promise<ScheduleView> {
+  async updateStatus(
+    id: number,
+    nextStatus: ScheduleStatus,
+    actor: User,
+  ): Promise<ScheduleView> {
     return this.repository.transaction(async (tx) => {
       const existing = await tx.lockSchedule(id);
       if (!existing) {
         throw new NotFoundException(SCHEDULE_MESSAGES.notFound);
       }
-      if (isAfterToday(existing.tanggal)) {
-        throw new BadRequestException(SCHEDULE_MESSAGES.statusTooEarly);
-      }
-      await tx.updateStatus(id, status);
-      return (await tx.findView(id))!;
+
+      assertStatusTransitionAllowed(existing.status, nextStatus, actor);
+
+      const before = await tx.findView(id);
+      await tx.updateStatus(id, nextStatus);
+      const updated = (await tx.findView(id))!;
+      await logChange(tx, actor, 'STATUS_UPDATED', before, updated, {
+        source: 'MANUAL',
+        statusBefore: existing.status,
+        statusAfter: nextStatus,
+      });
+      return updated;
     });
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, actor?: User): Promise<void> {
     await this.repository.transaction(async (tx) => {
       const existing = await tx.lockSchedule(id);
       if (!existing) {
@@ -157,8 +265,10 @@ export class SchedulesService {
       if (!isAfterToday(existing.tanggal)) {
         throw new BadRequestException(SCHEDULE_MESSAGES.sameDayDelete);
       }
+      const before = actor ? await tx.findView(id) : null;
       try {
         await tx.delete(id);
+        if (actor && before) await logChange(tx, actor, 'DELETED', before, null);
       } catch (error) {
         if (isForeignKeyViolation(error)) {
           throw new ConflictException(SCHEDULE_MESSAGES.hasLogs);
@@ -167,6 +277,66 @@ export class SchedulesService {
       }
     });
   }
+}
+
+/** Records an Admin's create/update/status-update/delete in the same transaction as the change. */
+async function logChange(
+  tx: ScheduleTx,
+  actor: User,
+  aktivitas: 'CREATED' | 'UPDATED' | 'DELETED' | 'STATUS_UPDATED',
+  before: ScheduleView | null,
+  after: ScheduleView | null,
+  meta?: Omit<ScheduleLogSnapshotMeta, 'actorRole'>,
+) {
+  const subject = after ?? before;
+  if (!subject) return;
+  const fullMeta: ScheduleLogSnapshotMeta | undefined = meta
+    ? { ...meta, actorRole: actor.role }
+    : undefined;
+  await tx.insertLog({
+    scheduleId: subject.id,
+    // The profession the schedule belonged to afterwards; for a move, the old staff also needs to see it.
+    professionId: subject.professionId,
+    userId: actor.id,
+    actorType: 'USER',
+    aktivitas,
+    dataSebelum: buildScheduleLogSnapshot(before, fullMeta),
+    dataSesudah: buildScheduleLogSnapshot(after, fullMeta),
+  });
+}
+
+function assertStatusTransitionAllowed(
+  currentStatus: ScheduleStatus,
+  nextStatus: ScheduleStatus,
+  actor: User,
+) {
+  if (currentStatus === nextStatus) {
+    throw new BadRequestException(SCHEDULE_MESSAGES.statusUnchanged);
+  }
+
+  if (currentStatus === 'SCHEDULED') {
+    if (
+      nextStatus === 'COMPLETED' ||
+      nextStatus === 'CANCELLED' ||
+      nextStatus === 'NO_SHOW'
+    ) {
+      return;
+    }
+    throw new BadRequestException(SCHEDULE_MESSAGES.statusTransitionForbidden);
+  }
+
+  if (currentStatus === 'COMPLETED') {
+    if (actor.role !== Role.ADMIN) {
+      throw new ForbiddenException(SCHEDULE_MESSAGES.statusCorrectionAdminOnly);
+    }
+    if (nextStatus === 'CANCELLED' || nextStatus === 'NO_SHOW') {
+      return;
+    }
+    throw new BadRequestException(SCHEDULE_MESSAGES.statusTransitionForbidden);
+  }
+
+  // CANCELLED and NO_SHOW are terminal states
+  throw new BadRequestException(SCHEDULE_MESSAGES.statusTransitionForbidden);
 }
 
 function canSee(user: User, view: ScheduleView): boolean {
@@ -199,6 +369,9 @@ function buildSlot(tanggal: string, mulai: string, selesai: string) {
 async function lockResources(tx: ScheduleTx, professionId: number, roomId: number) {
   if (!(await tx.lockProfession(professionId))) {
     throw new NotFoundException(SCHEDULE_MESSAGES.professionNotFound);
+  }
+  if (tx.isProfessionActive && !(await tx.isProfessionActive(professionId))) {
+    throw new BadRequestException(SCHEDULE_MESSAGES.professionInactive);
   }
   if (!(await tx.lockRoom(roomId))) {
     throw new NotFoundException(SCHEDULE_MESSAGES.roomNotFound);

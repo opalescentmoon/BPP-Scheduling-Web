@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useScheduleLookups, useSchedulesQuery } from '../hooks/useSchedules'
-import { INITIAL_AVAILABILITIES } from '../services/schedulingService'
+import { fetchAllAvailabilities } from '../services/availabilityApi'
+import { Role } from '../types/scheduling'
 import type {
   Availability,
   RegisterPayload,
@@ -10,6 +12,8 @@ import type {
 } from '../types/scheduling'
 import { useAuth } from './authStore'
 import { SchedulingContext } from './schedulingStore'
+
+const EMPTY_AVAILABILITIES: Availability[] = []
 
 export function SchedulingProvider({ children }: { children: ReactNode }) {
   const {
@@ -21,8 +25,27 @@ export function SchedulingProvider({ children }: { children: ReactNode }) {
   } = useAuth()
   const [darkMode, setDarkMode] = useState(false)
 
-  // Availability is not wired to the API yet; it keeps its mock data for now.
-  const [availabilities] = useState<Availability[]>(INITIAL_AVAILABILITIES)
+  // Read-only availability of every staff (GET /availabilities/all), for Admin/Owner only.
+  // `select` runs outside render: entries that have not ended yet come first, so a staff's
+  // current entry is the one shown.
+  const availabilityQuery = useQuery({
+    queryKey: ['availabilities', 'all', currentUser?.id ?? 'guest'],
+    queryFn: () => fetchAllAvailabilities(),
+    enabled:
+      currentUser?.role === Role.ADMIN || currentUser?.role === Role.OWNER,
+    select: (data: Availability[]) => {
+      const today = new Date().toLocaleDateString('en-CA', {
+        timeZone: 'Asia/Jakarta',
+      })
+      const endOf = (a: Availability) => a.tanggalSelesai ?? a.tanggal
+      return [...data].sort(
+        (a, b) =>
+          Number(endOf(a) < today) - Number(endOf(b) < today) ||
+          a.tanggal.localeCompare(b.tanggal),
+      )
+    },
+  })
+  const availabilities = availabilityQuery.data ?? EMPTY_AVAILABILITIES
   const [lastCancelledSchedule, setLastCancelledSchedule] =
     useState<ScheduleWithRelations | null>(null)
 
@@ -50,12 +73,12 @@ export function SchedulingProvider({ children }: { children: ReactNode }) {
   )
 
   const upcomingSchedule = useMemo<ScheduleWithRelations | null>(
-    () => schedules.find((s) => !s.status) ?? null,
+    () => schedules.find((s) => s.status === 'SCHEDULED') ?? null,
     [schedules],
   )
 
   const lastCompletedSchedule = useMemo<ScheduleWithRelations | null>(() => {
-    const completed = schedules.filter((s) => s.status)
+    const completed = schedules.filter((s) => s.status === 'COMPLETED')
     return completed.length > 0 ? completed[completed.length - 1] : null
   }, [schedules])
 

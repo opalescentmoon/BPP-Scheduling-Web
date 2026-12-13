@@ -1,4 +1,4 @@
-﻿import bppLogo from '../assets/BPP Consultant Logo.png'
+import bppLogo from '../assets/BPP Consultant Logo.png'
 import {
   ChangeEmailForm,
   ChangePasswordForm,
@@ -58,7 +58,7 @@ export function UserDataPage() {
                 </p>
               </div>
               <div className="space-y-1.5">
-                <ReadOnlyField label="NIK" value={currentUser.nik} />
+                <ReadOnlyField label="NIK" value={currentUser.nik ?? '-'} />
                 {jenisProfesi && (
                   <ReadOnlyField
                     label="Jenis Profesi"

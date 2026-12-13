@@ -1,7 +1,8 @@
-﻿import {
+import {
   BadRequestException,
   ConflictException,
   Injectable,
+  UnauthorizedException,
 } from '@nestjs/common';
 import bcrypt from 'bcrypt';
 import {
@@ -107,6 +108,12 @@ export class CredentialsService {
       return null;
     }
 
+    if (!found.user.isActive) {
+      throw new UnauthorizedException(
+        'Akun Anda telah dinonaktifkan. Hubungi Admin untuk informasi lebih lanjut.',
+      );
+    }
+
     if (this.needsRehash(found.passwordHash)) {
       const upgradedHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
       await this.usersRepository.updatePasswordHash(
@@ -116,6 +123,16 @@ export class CredentialsService {
     }
 
     return found.user;
+  }
+
+  async verifyPasswordForUser(
+    userId: number,
+    password: string,
+  ): Promise<boolean> {
+    const storedHash = await this.usersRepository.findPasswordHash(userId);
+    const targetHash = storedHash ?? (await this.getDummyHash());
+    const valid = await bcrypt.compare(password, targetHash);
+    return Boolean(valid && storedHash);
   }
 
   private getDummyHash(): Promise<string> {

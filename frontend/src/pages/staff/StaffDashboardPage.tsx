@@ -1,4 +1,4 @@
-﻿import {
+import {
   BookOpen,
   CalendarCheck2,
   CalendarClock,
@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarRangeCard } from '../../components/CalendarRangeCard'
 import { MobileShell } from '../../components/MobileShell'
+import { ScheduleStatusBadge } from '../../components/ScheduleStatusControls'
 import { getRoleSubtitle } from '../../constants/professionLabels'
 import { SidebarDrawer } from '../../components/SidebarDrawer'
 import {
@@ -39,12 +40,17 @@ export function StaffDashboardPage() {
   const roleLabel = getRoleSubtitle(profile) || ROLE_LABELS[Role.STAFF]
 
   const upcomingSchedule = useMemo(() => {
-    const pending = schedules.filter((s) => !s.status)
+    const pending = schedules.filter((s) => s.status === 'SCHEDULED')
     return pending.length > 0 ? pending[0] : null
   }, [schedules])
 
   const highlightedDates = useMemo(
-    () => new Set(schedules.filter((s) => !s.status).map((s) => s.tanggal)),
+    () =>
+      new Set(
+        schedules
+          .filter((s) => s.status === 'SCHEDULED')
+          .map((s) => s.tanggal),
+      ),
     [schedules],
   )
 
@@ -95,9 +101,7 @@ export function StaffDashboardPage() {
               <span className="text-xs font-medium text-slate-400 dark:text-slate-400">
                 Jadwal Berikutnya
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
-                Belum Selesai
-              </span>
+              <ScheduleStatusBadge status={upcomingSchedule.status} />
             </div>
 
             <div className="flex items-start gap-3">

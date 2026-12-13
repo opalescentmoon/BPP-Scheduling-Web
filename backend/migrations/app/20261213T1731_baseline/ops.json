@@ -1,0 +1,1567 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.Availabilities",
+    "label": "Create table \"Availabilities\"",
+    "summary": "Creates table \"Availabilities\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Availabilities"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Availabilities\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Availabilities\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Availabilities\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Availabilities\"",
+        "sql": "CREATE TABLE \"public\".\"Availabilities\" (\n  \"id\" SERIAL NOT NULL,\n  \"keterangan\" text DEFAULT '' NOT NULL,\n  \"professionId\" int4 NOT NULL,\n  \"status\" bool DEFAULT false NOT NULL,\n  \"tanggal\" date NOT NULL,\n  \"tanggalSelesai\" date,\n  \"waktuMulai\" timestamptz NOT NULL,\n  \"waktuSelesai\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Availabilities\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Availabilities\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Availabilities\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Clients",
+    "label": "Create table \"Clients\"",
+    "summary": "Creates table \"Clients\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Clients"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Clients\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Clients\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Clients\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Clients\"",
+        "sql": "CREATE TABLE \"public\".\"Clients\" (\n  \"id\" SERIAL NOT NULL,\n  \"nama\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Clients\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Clients\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Clients\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Logs",
+    "label": "Create table \"Logs\"",
+    "summary": "Creates table \"Logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Logs\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Logs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Logs\"",
+        "sql": "CREATE TABLE \"public\".\"Logs\" (\n  \"aktivitas\" text NOT NULL,\n  \"dataSebelum\" text NOT NULL,\n  \"dataSesudah\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"professionId\" int4,\n  \"scheduleId\" int4 NOT NULL,\n  \"userId\" int4 NOT NULL,\n  \"waktuPerubahan\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Logs\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Logs\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Logs\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Professions",
+    "label": "Create table \"Professions\"",
+    "summary": "Creates table \"Professions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Professions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Professions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Professions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Professions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Professions\"",
+        "sql": "CREATE TABLE \"public\".\"Professions\" (\n  \"bidangKeahlian\" text,\n  \"id\" SERIAL NOT NULL,\n  \"jenisProfesi\" text NOT NULL,\n  \"nama\" text NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Professions_bidangKeahlian_check_4169e30f\" CHECK (\"bidangKeahlian\" IN ('TERAPIS_PERILAKU', 'TERAPIS_PEDAGOGI', 'PSIKOLOG_PENDIDIKAN', 'PSIKOLOG_KLINIS_ANAK_DAN_REMAJA', 'PSIKOLOG_REMAJA_DAN_DEWASA')),\n  CONSTRAINT \"Professions_jenisProfesi_check_c12ad2c8\" CHECK (\"jenisProfesi\" IN ('ADMIN', 'OWNER', 'TERAPIS', 'PSIKOLOG'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Professions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Professions\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Professions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Rooms",
+    "label": "Create table \"Rooms\"",
+    "summary": "Creates table \"Rooms\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Rooms"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Rooms\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Rooms\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Rooms\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Rooms\"",
+        "sql": "CREATE TABLE \"public\".\"Rooms\" (\n  \"id\" SERIAL NOT NULL,\n  \"namaRuangan\" text NOT NULL,\n  \"status\" bool DEFAULT false NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Rooms\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Rooms\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Rooms\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Schedules",
+    "label": "Create table \"Schedules\"",
+    "summary": "Creates table \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Schedules\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Schedules\"",
+        "sql": "CREATE TABLE \"public\".\"Schedules\" (\n  \"clientId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"professionId\" int4 NOT NULL,\n  \"roomId\" int4 NOT NULL,\n  \"serviceId\" int4 NOT NULL,\n  \"status\" bool DEFAULT false NOT NULL,\n  \"tanggal\" date NOT NULL,\n  \"waktuMulai\" timestamptz NOT NULL,\n  \"waktuSelesai\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Schedules\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Schedules\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Services",
+    "label": "Create table \"Services\"",
+    "summary": "Creates table \"Services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Services\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Services\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Services\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Services\"",
+        "sql": "CREATE TABLE \"public\".\"Services\" (\n  \"deksripsi\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"namaLayanan\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Services\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Services\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Services\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Users",
+    "label": "Create table \"Users\"",
+    "summary": "Creates table \"Users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Users\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Users\"",
+        "sql": "CREATE TABLE \"public\".\"Users\" (\n  \"anonymizedAt\" timestamptz(3),\n  \"email\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"nama\" text NOT NULL,\n  \"nik\" character varying(16),\n  \"password\" text NOT NULL,\n  \"role\" text NOT NULL,\n  \"username\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Users_role_check_ed1d0885\" CHECK (\"role\" IN ('ADMIN', 'OWNER', 'STAFF'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Users\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Users\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Users\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.Professions.Professions_userId_key",
+    "label": "Add unique constraint on \"Professions\" (userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Professions_userId_key",
+        "table": "Professions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Professions_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Professions_userId_key",
+          "public",
+          "\"public\".\"Professions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Professions_userId_key\" on \"Professions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Professions_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Professions\" ADD CONSTRAINT \"Professions_userId_key\" UNIQUE (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Professions_userId_key\" exists on (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Professions_userId_key",
+          "public",
+          "\"public\".\"Professions\"",
+          "u",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Users.Users_username_key",
+    "label": "Add unique constraint on \"Users\" (username)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Users_username_key",
+        "table": "Users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Users_username_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Users_username_key",
+          "public",
+          "\"public\".\"Users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Users_username_key\" on \"Users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Users_username_key\"",
+        "sql": "ALTER TABLE \"public\".\"Users\" ADD CONSTRAINT \"Users_username_key\" UNIQUE (\"username\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Users_username_key\" exists on (username)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Users_username_key",
+          "public",
+          "\"public\".\"Users\"",
+          "u",
+          "[\"username\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Users.Users_nik_key",
+    "label": "Add unique constraint on \"Users\" (nik)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Users_nik_key",
+        "table": "Users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Users_nik_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Users_nik_key",
+          "public",
+          "\"public\".\"Users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Users_nik_key\" on \"Users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Users_nik_key\"",
+        "sql": "ALTER TABLE \"public\".\"Users\" ADD CONSTRAINT \"Users_nik_key\" UNIQUE (\"nik\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Users_nik_key\" exists on (nik)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Users_nik_key",
+          "public",
+          "\"public\".\"Users\"",
+          "u",
+          "[\"nik\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Users.Users_email_key",
+    "label": "Add unique constraint on \"Users\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Users_email_key",
+        "table": "Users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Users_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Users_email_key",
+          "public",
+          "\"public\".\"Users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Users_email_key\" on \"Users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Users_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"Users\" ADD CONSTRAINT \"Users_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Users_email_key\" exists on (email)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Users_email_key",
+          "public",
+          "\"public\".\"Users\"",
+          "u",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Availabilities.Availabilities_professionId_idx_3000e629",
+    "label": "Create index \"Availabilities_professionId_idx_3000e629\" on \"Availabilities\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Availabilities_professionId_idx_3000e629",
+        "table": "Availabilities"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Availabilities_professionId_idx_3000e629\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Availabilities_professionId_idx_3000e629\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Availabilities_professionId_idx_3000e629\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Availabilities_professionId_idx_3000e629\"",
+        "sql": "CREATE INDEX \"Availabilities_professionId_idx_3000e629\" ON \"public\".\"Availabilities\" (\"professionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Availabilities_professionId_idx_3000e629\" exists on \"Availabilities\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Availabilities_professionId_idx_3000e629\"",
+          "i",
+          "I",
+          "\"public\".\"Availabilities\"",
+          "btree",
+          "[\"professionId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Logs.Logs_userId_idx_a489d58a",
+    "label": "Create index \"Logs_userId_idx_a489d58a\" on \"Logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Logs_userId_idx_a489d58a",
+        "table": "Logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Logs_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Logs_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Logs_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Logs_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"Logs_userId_idx_a489d58a\" ON \"public\".\"Logs\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Logs_userId_idx_a489d58a\" exists on \"Logs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Logs_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"Logs\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Schedules.Schedules_clientId_idx_153a9a49",
+    "label": "Create index \"Schedules_clientId_idx_153a9a49\" on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Schedules_clientId_idx_153a9a49",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Schedules_clientId_idx_153a9a49\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules_clientId_idx_153a9a49\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Schedules_clientId_idx_153a9a49\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Schedules_clientId_idx_153a9a49\"",
+        "sql": "CREATE INDEX \"Schedules_clientId_idx_153a9a49\" ON \"public\".\"Schedules\" (\"clientId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Schedules_clientId_idx_153a9a49\" exists on \"Schedules\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules_clientId_idx_153a9a49\"",
+          "i",
+          "I",
+          "\"public\".\"Schedules\"",
+          "btree",
+          "[\"clientId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Schedules.Schedules_professionId_idx_3000e629",
+    "label": "Create index \"Schedules_professionId_idx_3000e629\" on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Schedules_professionId_idx_3000e629",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Schedules_professionId_idx_3000e629\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules_professionId_idx_3000e629\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Schedules_professionId_idx_3000e629\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Schedules_professionId_idx_3000e629\"",
+        "sql": "CREATE INDEX \"Schedules_professionId_idx_3000e629\" ON \"public\".\"Schedules\" (\"professionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Schedules_professionId_idx_3000e629\" exists on \"Schedules\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules_professionId_idx_3000e629\"",
+          "i",
+          "I",
+          "\"public\".\"Schedules\"",
+          "btree",
+          "[\"professionId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Schedules.Schedules_roomId_idx_fe51d647",
+    "label": "Create index \"Schedules_roomId_idx_fe51d647\" on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Schedules_roomId_idx_fe51d647",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Schedules_roomId_idx_fe51d647\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules_roomId_idx_fe51d647\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Schedules_roomId_idx_fe51d647\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Schedules_roomId_idx_fe51d647\"",
+        "sql": "CREATE INDEX \"Schedules_roomId_idx_fe51d647\" ON \"public\".\"Schedules\" (\"roomId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Schedules_roomId_idx_fe51d647\" exists on \"Schedules\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules_roomId_idx_fe51d647\"",
+          "i",
+          "I",
+          "\"public\".\"Schedules\"",
+          "btree",
+          "[\"roomId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Schedules.Schedules_serviceId_idx_b5d9acbf",
+    "label": "Create index \"Schedules_serviceId_idx_b5d9acbf\" on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Schedules_serviceId_idx_b5d9acbf",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Schedules_serviceId_idx_b5d9acbf\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules_serviceId_idx_b5d9acbf\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Schedules_serviceId_idx_b5d9acbf\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Schedules_serviceId_idx_b5d9acbf\"",
+        "sql": "CREATE INDEX \"Schedules_serviceId_idx_b5d9acbf\" ON \"public\".\"Schedules\" (\"serviceId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Schedules_serviceId_idx_b5d9acbf\" exists on \"Schedules\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Schedules_serviceId_idx_b5d9acbf\"",
+          "i",
+          "I",
+          "\"public\".\"Schedules\"",
+          "btree",
+          "[\"serviceId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Availabilities.Availabilities_professionId_fkey",
+    "label": "Add foreign key \"Availabilities_professionId_fkey\" on \"Availabilities\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Availabilities_professionId_fkey",
+        "table": "Availabilities"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Availabilities_professionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Availabilities_professionId_fkey",
+          "public",
+          "\"public\".\"Availabilities\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Availabilities_professionId_fkey\" on \"Availabilities\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Availabilities_professionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Availabilities\"\nADD CONSTRAINT \"Availabilities_professionId_fkey\"\nFOREIGN KEY (\"professionId\")\nREFERENCES \"public\".\"Professions\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Availabilities_professionId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Availabilities_professionId_fkey",
+          "public",
+          "\"public\".\"Availabilities\"",
+          "f",
+          "[\"professionId\"]",
+          "\"public\".\"Professions\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Logs.Logs_userId_fkey",
+    "label": "Add foreign key \"Logs_userId_fkey\" on \"Logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Logs_userId_fkey",
+        "table": "Logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Logs_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Logs_userId_fkey",
+          "public",
+          "\"public\".\"Logs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Logs_userId_fkey\" on \"Logs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Logs_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Logs\"\nADD CONSTRAINT \"Logs_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"Users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Logs_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Logs_userId_fkey",
+          "public",
+          "\"public\".\"Logs\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"Users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Professions.Professions_userId_fkey",
+    "label": "Add foreign key \"Professions_userId_fkey\" on \"Professions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Professions_userId_fkey",
+        "table": "Professions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Professions_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Professions_userId_fkey",
+          "public",
+          "\"public\".\"Professions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Professions_userId_fkey\" on \"Professions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Professions_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Professions\"\nADD CONSTRAINT \"Professions_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"Users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Professions_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Professions_userId_fkey",
+          "public",
+          "\"public\".\"Professions\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"Users\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Schedules.Schedules_clientId_fkey",
+    "label": "Add foreign key \"Schedules_clientId_fkey\" on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Schedules_clientId_fkey",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Schedules_clientId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Schedules_clientId_fkey",
+          "public",
+          "\"public\".\"Schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Schedules_clientId_fkey\" on \"Schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Schedules_clientId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Schedules\"\nADD CONSTRAINT \"Schedules_clientId_fkey\"\nFOREIGN KEY (\"clientId\")\nREFERENCES \"public\".\"Clients\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Schedules_clientId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Schedules_clientId_fkey",
+          "public",
+          "\"public\".\"Schedules\"",
+          "f",
+          "[\"clientId\"]",
+          "\"public\".\"Clients\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Schedules.Schedules_professionId_fkey",
+    "label": "Add foreign key \"Schedules_professionId_fkey\" on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Schedules_professionId_fkey",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Schedules_professionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Schedules_professionId_fkey",
+          "public",
+          "\"public\".\"Schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Schedules_professionId_fkey\" on \"Schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Schedules_professionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Schedules\"\nADD CONSTRAINT \"Schedules_professionId_fkey\"\nFOREIGN KEY (\"professionId\")\nREFERENCES \"public\".\"Professions\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Schedules_professionId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Schedules_professionId_fkey",
+          "public",
+          "\"public\".\"Schedules\"",
+          "f",
+          "[\"professionId\"]",
+          "\"public\".\"Professions\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Schedules.Schedules_roomId_fkey",
+    "label": "Add foreign key \"Schedules_roomId_fkey\" on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Schedules_roomId_fkey",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Schedules_roomId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Schedules_roomId_fkey",
+          "public",
+          "\"public\".\"Schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Schedules_roomId_fkey\" on \"Schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Schedules_roomId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Schedules\"\nADD CONSTRAINT \"Schedules_roomId_fkey\"\nFOREIGN KEY (\"roomId\")\nREFERENCES \"public\".\"Rooms\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Schedules_roomId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Schedules_roomId_fkey",
+          "public",
+          "\"public\".\"Schedules\"",
+          "f",
+          "[\"roomId\"]",
+          "\"public\".\"Rooms\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Schedules.Schedules_serviceId_fkey",
+    "label": "Add foreign key \"Schedules_serviceId_fkey\" on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Schedules_serviceId_fkey",
+        "table": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Schedules_serviceId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Schedules_serviceId_fkey",
+          "public",
+          "\"public\".\"Schedules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Schedules_serviceId_fkey\" on \"Schedules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Schedules_serviceId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Schedules\"\nADD CONSTRAINT \"Schedules_serviceId_fkey\"\nFOREIGN KEY (\"serviceId\")\nREFERENCES \"public\".\"Services\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Schedules_serviceId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Schedules_serviceId_fkey",
+          "public",
+          "\"public\".\"Schedules\"",
+          "f",
+          "[\"serviceId\"]",
+          "\"public\".\"Services\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.Availabilities",
+    "label": "Enable row-level security on \"Availabilities\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "Availabilities"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"Availabilities\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Availabilities"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"Availabilities\"",
+        "sql": "ALTER TABLE \"public\".\"Availabilities\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"Availabilities\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "Availabilities"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.Clients",
+    "label": "Enable row-level security on \"Clients\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "Clients"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"Clients\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Clients"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"Clients\"",
+        "sql": "ALTER TABLE \"public\".\"Clients\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"Clients\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "Clients"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.Logs",
+    "label": "Enable row-level security on \"Logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "Logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"Logs\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Logs"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"Logs\"",
+        "sql": "ALTER TABLE \"public\".\"Logs\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"Logs\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "Logs"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.Professions",
+    "label": "Enable row-level security on \"Professions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "Professions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"Professions\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Professions"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"Professions\"",
+        "sql": "ALTER TABLE \"public\".\"Professions\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"Professions\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "Professions"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.Rooms",
+    "label": "Enable row-level security on \"Rooms\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "Rooms"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"Rooms\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Rooms"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"Rooms\"",
+        "sql": "ALTER TABLE \"public\".\"Rooms\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"Rooms\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "Rooms"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.Schedules",
+    "label": "Enable row-level security on \"Schedules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "Schedules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"Schedules\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Schedules"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"Schedules\"",
+        "sql": "ALTER TABLE \"public\".\"Schedules\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"Schedules\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "Schedules"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.Services",
+    "label": "Enable row-level security on \"Services\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "Services"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"Services\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Services"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"Services\"",
+        "sql": "ALTER TABLE \"public\".\"Services\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"Services\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "Services"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.Users",
+    "label": "Enable row-level security on \"Users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "Users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"Users\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Users"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"Users\"",
+        "sql": "ALTER TABLE \"public\".\"Users\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"Users\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "Users"
+        ]
+      }
+    ]
+  }
+]

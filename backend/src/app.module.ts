@@ -8,6 +8,10 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
 import { UsersModule } from './users/users.module.js';
 import { SchedulesModule } from './schedules/schedules.module.js';
+import { AvailabilitiesModule } from './availabilities/availabilities.module.js';
+import { MasterDataModule } from './master-data/master-data.module.js';
+import { ScheduleLogsModule } from './schedule-logs/schedule-logs.module.js';
+import { StaffManagementModule } from './staff-management/staff-management.module.js';
 
 @Module({
   imports: [
@@ -17,6 +21,10 @@ import { SchedulesModule } from './schedules/schedules.module.js';
     UsersModule,
     AuthModule,
     SchedulesModule,
+    AvailabilitiesModule,
+    ScheduleLogsModule,
+    MasterDataModule,
+    StaffManagementModule,
   ],
   controllers: [AppController],
   providers: [

@@ -1,3 +1,15 @@
+export const SCHEDULE_STATUSES = [
+  'SCHEDULED',
+  'COMPLETED',
+  'CANCELLED',
+  'NO_SHOW',
+] as const;
+
+export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
+
+export type LogActorType = 'USER' | 'SYSTEM';
+export type LogSource = 'MANUAL' | 'SYSTEM_AUTO_COMPLETE';
+
 /** API shape of a schedule. Times are `HH:mm` in WIB, `tanggal` is `YYYY-MM-DD`. */
 export interface ScheduleView {
   id: number;
@@ -8,7 +20,7 @@ export interface ScheduleView {
   tanggal: string;
   waktuMulai: string;
   waktuSelesai: string;
-  status: boolean;
+  status: ScheduleStatus;
   client: { id: number; kodeKlien: string; nama: string };
   profession: {
     id: number;
@@ -32,4 +44,22 @@ export interface ScheduleConflict {
   tanggal: string;
   waktuMulai: string;
   waktuSelesai: string;
+}
+
+export type SessionHistoryStatus = ScheduleStatus;
+
+export interface ScheduleHistoryItem extends ScheduleView {
+  sessionStatus: SessionHistoryStatus;
+}
+
+export interface ScheduleHistoryMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface ScheduleHistoryResponse {
+  items: ScheduleHistoryItem[];
+  meta: ScheduleHistoryMeta;
 }

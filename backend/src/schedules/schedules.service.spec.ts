@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { vi } from 'vitest';
@@ -12,12 +13,14 @@ import {
 } from './schedule-rules.js';
 import type { CreateScheduleDto } from './schedules.dto.js';
 import type {
+  HistoryFilter,
+  ScheduleLogWrite,
   ScheduleRow,
   ScheduleTx,
   SchedulesRepository,
 } from './schedules.repository.js';
 import { SCHEDULE_MESSAGES, SchedulesService } from './schedules.service.js';
-import type { ScheduleView } from './schedules.types.js';
+import type { ScheduleStatus, ScheduleView } from './schedules.types.js';
 
 // "Now" for every test: 2027-01-10 09:00 WIB. Hari-H = 2027-01-10.
 const NOW = new Date('2027-01-10T02:00:00Z');
@@ -44,11 +47,14 @@ class Mutex {
  */
 class FakeSchedulesRepository {
   schedules = new Map<number, ScheduleRow>();
+  logs: ScheduleLogWrite[] = [];
   clients = new Map<number, string>([[1, 'Andi']]);
   professions = new Map<number, string>([
     [1, 'Budi, M.Psi.'],
     [2, 'Rina, S.Psi.'],
+    [3, 'Nonaktif, M.Psi.'],
   ]);
+  inactiveProfessions = new Set<number>([3]);
   rooms = new Map<number, string>([
     [1, 'Ruang 1'],
     [2, 'Ruang 2'],
@@ -60,7 +66,7 @@ class FakeSchedulesRepository {
   seed(row: Omit<ScheduleRow, 'waktuMulai' | 'waktuSelesai' | 'status'> & {
     mulai: string;
     selesai: string;
-    status?: boolean;
+    status?: ScheduleStatus;
   }) {
     this.schedules.set(row.id, {
       id: row.id,
@@ -71,7 +77,7 @@ class FakeSchedulesRepository {
       tanggal: row.tanggal,
       waktuMulai: toJakartaInstant(row.tanggal, row.mulai),
       waktuSelesai: toJakartaInstant(row.tanggal, row.selesai),
-      status: row.status ?? false,
+      status: row.status ?? 'SCHEDULED',
     });
   }
 
@@ -80,6 +86,26 @@ class FakeSchedulesRepository {
       .filter((s) => filter.professionId === undefined || s.professionId === filter.professionId)
       .map((s) => this.view(s)),
   );
+
+  listHistory = vi.fn(async (filter: HistoryFilter) => {
+    const matched = [...this.schedules.values()]
+      .filter((s) => s.waktuSelesai < filter.before)
+      .filter((s) => filter.professionId === undefined || s.professionId === filter.professionId)
+      .filter((s) => filter.from === undefined || s.tanggal >= filter.from)
+      .filter((s) => filter.to === undefined || s.tanggal <= filter.to)
+      .filter((s) => filter.status === undefined || s.status === filter.status)
+      .sort((a, b) => {
+        if (a.tanggal !== b.tanggal) return b.tanggal.localeCompare(a.tanggal);
+        const endDiff = b.waktuSelesai.getTime() - a.waktuSelesai.getTime();
+        if (endDiff !== 0) return endDiff;
+        return b.id - a.id;
+      });
+    const offset = (filter.page - 1) * filter.limit;
+    return {
+      items: matched.slice(offset, offset + filter.limit).map((s) => this.view(s)),
+      total: matched.length,
+    };
+  });
 
   findView = vi.fn(async (id: number) => {
     const row = this.schedules.get(id);
@@ -110,6 +136,7 @@ class FakeSchedulesRepository {
         await lock(`profession:${id}`);
         return true;
       },
+      isProfessionActive: async (id) => !this.inactiveProfessions.has(id),
       lockRoom: async (id) => {
         if (!this.rooms.has(id)) return false;
         await lock(`room:${id}`);
@@ -126,6 +153,8 @@ class FakeSchedulesRepository {
           .filter(
             (s) =>
               s.id !== q.excludeId &&
+              s.status !== 'CANCELLED' &&
+              s.status !== 'NO_SHOW' &&
               s.tanggal === q.tanggal &&
               (s.professionId === q.professionId || s.roomId === q.roomId) &&
               rangesOverlap(q.waktuMulai, q.waktuSelesai, s.waktuMulai, s.waktuSelesai),
@@ -141,7 +170,7 @@ class FakeSchedulesRepository {
       insert: async (data) => {
         await yieldTick();
         const id = this.nextId++;
-        pending.set(id, { id, ...data, status: false });
+        pending.set(id, { id, ...data, status: 'SCHEDULED' });
         return id;
       },
       update: async (id, data) => {
@@ -156,6 +185,9 @@ class FakeSchedulesRepository {
       findView: async (id) => {
         const row = visible().get(id);
         return row ? this.view(row) : null;
+      },
+      insertLog: async (entry) => {
+        this.logs.push(entry);
       },
     };
 
@@ -197,6 +229,7 @@ const makeUser = (role: User['role'], professionId?: number): User => ({
   email: `${role.toLowerCase()}@bpp.test`,
   nama: role,
   role,
+  isActive: true,
   profession:
     professionId === undefined
       ? null
@@ -229,13 +262,13 @@ describe('SchedulesService', () => {
   });
 
   describe('create — same-day restriction', () => {
-    it('creates a schedule for tomorrow (WIB)', async () => {
+    it('creates a schedule for tomorrow (WIB) with default SCHEDULED status', async () => {
       const created = await service.create(createDto());
       expect(created).toMatchObject({
         tanggal: TOMORROW,
         waktuMulai: '09:00',
         waktuSelesai: '10:00',
-        status: false,
+        status: 'SCHEDULED',
         client: { nama: 'Faris' },
       });
       expect(repo.schedules.size).toBe(1);
@@ -329,6 +362,24 @@ describe('SchedulesService', () => {
         service.create(createDto({ tanggal: '2027-01-12' })),
       ).resolves.toBeDefined();
     });
+
+    it('ignores CANCELLED and NO_SHOW schedules when checking conflicts', async () => {
+      repo.seed({
+        id: 10, clientId: 1, professionId: 2, roomId: 2, serviceId: 1,
+        tanggal: TOMORROW, mulai: '13:00', selesai: '14:00', status: 'CANCELLED',
+      });
+      repo.seed({
+        id: 11, clientId: 1, professionId: 2, roomId: 2, serviceId: 1,
+        tanggal: TOMORROW, mulai: '14:00', selesai: '15:00', status: 'NO_SHOW',
+      });
+
+      await expect(
+        service.create(createDto({ professionId: 2, roomId: 2, waktuMulai: '13:00', waktuSelesai: '14:00' })),
+      ).resolves.toBeDefined();
+      await expect(
+        service.create(createDto({ professionId: 2, roomId: 2, waktuMulai: '14:00', waktuSelesai: '15:00' })),
+      ).resolves.toBeDefined();
+    });
   });
 
   describe('create — concurrency', () => {
@@ -401,18 +452,107 @@ describe('SchedulesService', () => {
   });
 
   describe('updateStatus', () => {
+    const admin = makeUser(Role.ADMIN);
+
     beforeEach(() => {
-      repo.seed({ id: 1, clientId: 1, professionId: 1, roomId: 1, serviceId: 1, tanggal: TODAY, mulai: '08:00', selesai: '09:00' });
-      repo.seed({ id: 2, clientId: 1, professionId: 1, roomId: 1, serviceId: 1, tanggal: TOMORROW, mulai: '08:00', selesai: '09:00' });
+      repo.seed({
+        id: 1, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
+        tanggal: TODAY, mulai: '08:00', selesai: '09:00', status: 'SCHEDULED',
+      });
+      repo.seed({
+        id: 2, clientId: 1, professionId: 2, roomId: 2, serviceId: 1,
+        tanggal: TOMORROW, mulai: '08:00', selesai: '09:00', status: 'SCHEDULED',
+      });
+      repo.seed({
+        id: 3, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
+        tanggal: YESTERDAY, mulai: '10:00', selesai: '11:00', status: 'COMPLETED',
+      });
+      repo.seed({
+        id: 4, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
+        tanggal: YESTERDAY, mulai: '11:00', selesai: '12:00', status: 'CANCELLED',
+      });
+      repo.seed({
+        id: 5, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
+        tanggal: YESTERDAY, mulai: '12:00', selesai: '13:00', status: 'NO_SHOW',
+      });
     });
 
-    it('marks a hari-H session as done', async () => {
-      await expect(service.updateStatus(1, true)).resolves.toMatchObject({ id: 1, status: true });
+    it.each(['COMPLETED', 'CANCELLED', 'NO_SHOW'] as const)(
+      'allows updating SCHEDULED to %s at any time and writes MANUAL audit log',
+      async (nextStatus) => {
+        const updated = await service.updateStatus(2, nextStatus, admin);
+        expect(updated).toMatchObject({ id: 2, status: nextStatus });
+        expect(repo.logs).toHaveLength(1);
+        expect(repo.logs[0]).toMatchObject({
+          scheduleId: 2,
+          professionId: 2,
+          userId: admin.id,
+          aktivitas: 'STATUS_UPDATED',
+        });
+        expect(JSON.parse(repo.logs[0].dataSebelum)).toMatchObject({
+          status: 'SCHEDULED',
+          source: 'MANUAL',
+          actorRole: Role.ADMIN,
+        });
+        expect(JSON.parse(repo.logs[0].dataSesudah)).toMatchObject({
+          status: nextStatus,
+          statusBefore: 'SCHEDULED',
+          statusAfter: nextStatus,
+          source: 'MANUAL',
+          actorRole: Role.ADMIN,
+        });
+      },
+    );
+
+    it.each(['CANCELLED', 'NO_SHOW'] as const)(
+      'allows ADMIN to correct COMPLETED status to %s and writes MANUAL audit log',
+      async (correctionStatus) => {
+        const updated = await service.updateStatus(3, correctionStatus, admin);
+        expect(updated).toMatchObject({ id: 3, status: correctionStatus });
+        expect(repo.logs).toHaveLength(1);
+        expect(JSON.parse(repo.logs[0].dataSebelum).status).toBe('COMPLETED');
+        expect(JSON.parse(repo.logs[0].dataSesudah)).toMatchObject({
+          status: correctionStatus,
+          statusBefore: 'COMPLETED',
+          statusAfter: correctionStatus,
+          source: 'MANUAL',
+          actorRole: Role.ADMIN,
+        });
+      },
+    );
+
+    it('rejects reverting COMPLETED back to SCHEDULED with 400', async () => {
+      await expect(service.updateStatus(3, 'SCHEDULED', admin)).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.statusTransitionForbidden),
+      );
+      expect(repo.logs).toHaveLength(0);
     });
 
-    it('refuses to mark a future session as done', async () => {
-      await expect(service.updateStatus(2, true)).rejects.toThrow(
-        new BadRequestException(SCHEDULE_MESSAGES.statusTooEarly),
+    it('rejects non-ADMIN attempting to correct a COMPLETED schedule with 403', async () => {
+      await expect(
+        service.updateStatus(3, 'NO_SHOW', makeUser(Role.STAFF, 1)),
+      ).rejects.toThrow(
+        new ForbiddenException(SCHEDULE_MESSAGES.statusCorrectionAdminOnly),
+      );
+      expect(repo.logs).toHaveLength(0);
+    });
+
+    it('rejects updating to the same status or transitioning out of terminal statuses (CANCELLED / NO_SHOW)', async () => {
+      await expect(service.updateStatus(1, 'SCHEDULED', admin)).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.statusUnchanged),
+      );
+      await expect(service.updateStatus(4, 'COMPLETED', admin)).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.statusTransitionForbidden),
+      );
+      await expect(service.updateStatus(5, 'COMPLETED', admin)).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.statusTransitionForbidden),
+      );
+      expect(repo.logs).toHaveLength(0);
+    });
+
+    it('returns 404 when schedule does not exist', async () => {
+      await expect(service.updateStatus(999, 'COMPLETED', admin)).rejects.toThrow(
+        NotFoundException,
       );
     });
   });
@@ -436,6 +576,46 @@ describe('SchedulesService', () => {
     });
   });
 
+  describe('audit log (Admin changes)', () => {
+    const admin = makeUser(Role.ADMIN);
+
+    it('logs CREATED with an empty before-snapshot', async () => {
+      const created = await service.create(createDto(), admin);
+      expect(repo.logs).toHaveLength(1);
+      expect(repo.logs[0]).toMatchObject({
+        scheduleId: created.id,
+        professionId: 1,
+        userId: admin.id,
+        aktivitas: 'CREATED',
+        dataSebelum: '-',
+      });
+      expect(JSON.parse(repo.logs[0].dataSesudah)).toMatchObject({
+        tanggal: TOMORROW,
+        ruangan: 'Ruang 1',
+      });
+    });
+
+    it('logs UPDATED with before and after snapshots', async () => {
+      repo.seed({ id: 5, clientId: 1, professionId: 1, roomId: 1, serviceId: 1, tanggal: TOMORROW, mulai: '08:00', selesai: '09:00' });
+      await service.update(5, { roomId: 2 }, admin);
+      expect(repo.logs[0].aktivitas).toBe('UPDATED');
+      expect(JSON.parse(repo.logs[0].dataSebelum).ruangan).toBe('Ruang 1');
+      expect(JSON.parse(repo.logs[0].dataSesudah).ruangan).toBe('Ruang 2');
+    });
+
+    it('logs DELETED and keeps the before-snapshot', async () => {
+      repo.seed({ id: 6, clientId: 1, professionId: 2, roomId: 1, serviceId: 1, tanggal: TOMORROW, mulai: '08:00', selesai: '09:00' });
+      await service.remove(6, admin);
+      expect(repo.logs[0]).toMatchObject({ scheduleId: 6, professionId: 2, aktivitas: 'DELETED', dataSesudah: '-' });
+      expect(JSON.parse(repo.logs[0].dataSebelum).tanggal).toBe(TOMORROW);
+    });
+
+    it('does not log a rejected change', async () => {
+      await expect(service.create(createDto({ tanggal: TODAY }), admin)).rejects.toThrow();
+      expect(repo.logs).toHaveLength(0);
+    });
+  });
+
   describe('list / findOne visibility', () => {
     beforeEach(() => {
       repo.seed({ id: 1, clientId: 1, professionId: 1, roomId: 1, serviceId: 1, tanggal: TOMORROW, mulai: '08:00', selesai: '09:00' });
@@ -456,6 +636,144 @@ describe('SchedulesService', () => {
     it('hides another profession’s schedule from STAFF on GET /:id', async () => {
       await expect(service.findOne(makeUser(Role.STAFF, 2), 2)).resolves.toMatchObject({ id: 2 });
       await expect(service.findOne(makeUser(Role.STAFF, 2), 1)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('listHistory (past sessions, RBAC, filters & pagination)', () => {
+    beforeEach(() => {
+      // NOW = 2027-01-10 09:00 WIB
+      // Past: ended before 09:00 WIB today (still SCHEDULED)
+      repo.seed({
+        id: 1, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
+        tanggal: TODAY, mulai: '07:30', selesai: '08:30', status: 'SCHEDULED',
+      });
+      // Past: yesterday, completed (staff 2)
+      repo.seed({
+        id: 2, clientId: 1, professionId: 2, roomId: 2, serviceId: 1,
+        tanggal: YESTERDAY, mulai: '14:00', selesai: '15:00', status: 'COMPLETED',
+      });
+      // Past: two days ago, NO_SHOW (staff 1)
+      repo.seed({
+        id: 3, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
+        tanggal: '2027-01-08', mulai: '10:00', selesai: '11:00', status: 'NO_SHOW',
+      });
+      // Boundary: ends exactly at NOW (09:00 WIB) -> NOT strictly past
+      repo.seed({
+        id: 4, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
+        tanggal: TODAY, mulai: '08:00', selesai: '09:00', status: 'COMPLETED',
+      });
+      // Ongoing/Future today (09:30-10:30 WIB)
+      repo.seed({
+        id: 5, clientId: 1, professionId: 2, roomId: 2, serviceId: 1,
+        tanggal: TODAY, mulai: '09:30', selesai: '10:30', status: 'SCHEDULED',
+      });
+      // Tomorrow
+      repo.seed({
+        id: 6, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
+        tanggal: TOMORROW, mulai: '09:00', selesai: '10:00', status: 'SCHEDULED',
+      });
+    });
+
+    it('returns all past sessions with ScheduleStatus ordered newest first for ADMIN and OWNER', async () => {
+      for (const role of [Role.ADMIN, Role.OWNER] as const) {
+        const result = await service.listHistory(makeUser(role), {});
+        expect(result.items.map((i) => ({ id: i.id, sessionStatus: i.sessionStatus }))).toEqual([
+          { id: 1, sessionStatus: 'SCHEDULED' },
+          { id: 2, sessionStatus: 'COMPLETED' },
+          { id: 3, sessionStatus: 'NO_SHOW' },
+        ]);
+        expect(result.meta).toEqual({ page: 1, limit: 10, total: 3, totalPages: 1 });
+      }
+    });
+
+    it('lets ADMIN and OWNER filter by staffId, status, date range, and paginate', async () => {
+      const byStaff = await service.listHistory(makeUser(Role.ADMIN), { staffId: 1 });
+      expect(byStaff.items.map((i) => i.id)).toEqual([1, 3]);
+
+      const completedOnly = await service.listHistory(makeUser(Role.OWNER), { status: 'COMPLETED' });
+      expect(completedOnly.items.map((i) => i.id)).toEqual([2]);
+
+      const scheduledOnly = await service.listHistory(makeUser(Role.OWNER), {
+        status: 'SCHEDULED',
+      });
+      expect(scheduledOnly.items.map((i) => i.id)).toEqual([1]);
+
+      const noShowOnly = await service.listHistory(makeUser(Role.OWNER), {
+        status: 'NO_SHOW',
+      });
+      expect(noShowOnly.items.map((i) => i.id)).toEqual([3]);
+
+      const ranged = await service.listHistory(makeUser(Role.ADMIN), {
+        from: '2027-01-08',
+        to: YESTERDAY,
+      });
+      expect(ranged.items.map((i) => i.id)).toEqual([2, 3]);
+
+      const page2 = await service.listHistory(makeUser(Role.ADMIN), { page: 2, limit: 2 });
+      expect(page2.items.map((i) => i.id)).toEqual([3]);
+      expect(page2.meta).toEqual({ page: 2, limit: 2, total: 3, totalPages: 2 });
+    });
+
+    it('locks STAFF to their own past sessions', async () => {
+      const staff1 = await service.listHistory(makeUser(Role.STAFF, 1), {});
+      expect(staff1.items.map((i) => i.id)).toEqual([1, 3]);
+      expect(repo.listHistory).toHaveBeenCalledWith(
+        expect.objectContaining({ professionId: 1 }),
+      );
+
+      // Passing own staffId is allowed
+      const staff1Explicit = await service.listHistory(makeUser(Role.STAFF, 1), { staffId: 1 });
+      expect(staff1Explicit.items.map((i) => i.id)).toEqual([1, 3]);
+
+      // Staff without profession receives empty paginated result
+      const noProf = await service.listHistory(makeUser(Role.STAFF), {});
+      expect(noProf).toEqual({ items: [], meta: { page: 1, limit: 10, total: 0, totalPages: 0 } });
+    });
+
+    it('rejects STAFF requesting another staffId with 403 Forbidden', async () => {
+      await expect(
+        service.listHistory(makeUser(Role.STAFF, 1), { staffId: 2 }),
+      ).rejects.toThrow(new ForbiddenException(SCHEDULE_MESSAGES.historyForbidden));
+
+      await expect(
+        service.listHistory(makeUser(Role.STAFF), { staffId: 2 }),
+      ).rejects.toThrow(new ForbiddenException(SCHEDULE_MESSAGES.historyForbidden));
+      expect(repo.listHistory).not.toHaveBeenCalled();
+    });
+
+    it('rejects invalid dates or inverted date range with 400', async () => {
+      await expect(
+        service.listHistory(makeUser(Role.ADMIN), { from: '2027-02-30' }),
+      ).rejects.toThrow(new BadRequestException(SCHEDULE_MESSAGES.invalidDate));
+
+      await expect(
+        service.listHistory(makeUser(Role.ADMIN), { from: TODAY, to: YESTERDAY }),
+      ).rejects.toThrow(new BadRequestException(SCHEDULE_MESSAGES.invalidDateRange));
+    });
+
+    it('blocks scheduling an inactive staff member while preserving their name in past session history', async () => {
+      await expect(
+        service.create(createDto({ professionId: 3 }), makeUser(Role.ADMIN)),
+      ).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.professionInactive),
+      );
+
+      // Historical session belonging to inactive profession #3 still displays their name normally
+      repo.seed({
+        id: 99,
+        clientId: 1,
+        professionId: 3,
+        roomId: 1,
+        serviceId: 1,
+        tanggal: YESTERDAY,
+        mulai: '09:00',
+        selesai: '10:00',
+        status: 'COMPLETED',
+      });
+
+      const history = await service.listHistory(makeUser(Role.ADMIN), { staffId: 3 });
+      expect(history.items).toHaveLength(1);
+      expect(history.items[0].profession.nama).toBe('Nonaktif, M.Psi.');
     });
   });
 });

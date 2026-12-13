@@ -72,9 +72,27 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException('Session has been signed out');
     }
 
+    if (
+      this.tokenRevocationService.isUserRevoked(
+        payload.sub,
+        payload.iat,
+        payload.jti,
+      )
+    ) {
+      throw new UnauthorizedException(
+        'Sesi Anda telah dicabut karena akun dinonaktifkan',
+      );
+    }
+
     const user = await this.usersRepository.findById(payload.sub);
     if (!user) {
       throw new UnauthorizedException('User account no longer exists');
+    }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException(
+        'Akun Anda telah dinonaktifkan. Hubungi Admin untuk informasi lebih lanjut.',
+      );
     }
 
     req.authToken = {

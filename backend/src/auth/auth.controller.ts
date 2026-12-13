@@ -1,4 +1,5 @@
-﻿import {
+import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -9,13 +10,17 @@
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import type { User } from '../users/user.js';
-import { SignInDto, SignUpDto } from './auth.dto.js';
+import { Role, type User } from '../users/user.js';
+import { SignInDto, SignUpDto, VerifySudoDto } from './auth.dto.js';
 import { AuthService } from './auth.service.js';
-import type { AuthenticatedRequest } from './auth.types.js';
+import type {
+  AuthenticatedRequest,
+  SudoSessionResponse,
+} from './auth.types.js';
 import { CredentialsService } from './credentials.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
+import { Roles } from './decorators/roles.decorator.js';
 
 @Controller('auth')
 export class AuthController {
@@ -71,6 +76,27 @@ export class AuthController {
   ): void {
     this.authService.revokeToken(req.authToken);
     this.authService.clearAuthCookie(res);
+    this.authService.clearSudoCookie(res);
+  }
+
+  @Roles(Role.ADMIN)
+  @Post('verify-sudo')
+  @HttpCode(200)
+  async verifySudo(
+    @CurrentUser() user: User,
+    @Body() body: VerifySudoDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SudoSessionResponse> {
+    const isValid = await this.credentialsService.verifyPasswordForUser(
+      user.id,
+      body.password,
+    );
+    if (!isValid) {
+      throw new BadRequestException('Password Admin saat ini tidak valid');
+    }
+    const sudoSession = await this.authService.issueSudoToken(user);
+    this.authService.setSudoCookie(res, sudoSession.sudoToken);
+    return sudoSession;
   }
 
   @Get('me')

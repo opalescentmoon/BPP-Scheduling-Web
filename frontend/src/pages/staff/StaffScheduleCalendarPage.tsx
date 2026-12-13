@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { CalendarRangeCard } from '../../components/CalendarRangeCard'
 import { MobileHeader } from '../../components/MobileHeader'
 import { MobileShell } from '../../components/MobileShell'
+import { ScheduleStatusBadge } from '../../components/ScheduleStatusControls'
 import {
   EmptyStateCard,
   ErrorBanner,
@@ -57,26 +58,21 @@ export function StaffScheduleCalendarPage() {
     }
   }
 
-  const pendingSchedules = useMemo(
-    () => schedules.filter((s) => !s.status),
+  const highlightedDates = useMemo(
+    () => new Set(schedules.map((s) => s.tanggal)),
     [schedules],
   )
 
-  const highlightedDates = useMemo(
-    () => new Set(pendingSchedules.map((s) => s.tanggal)),
-    [pendingSchedules],
-  )
-
   const filteredSchedules = useMemo(() => {
-    if (!rangeStart) return pendingSchedules
+    if (!rangeStart) return schedules
     const end = rangeEnd ?? rangeStart
-    return pendingSchedules.filter(
+    return schedules.filter(
       (s) => s.tanggal >= rangeStart && s.tanggal <= end,
     )
-  }, [pendingSchedules, rangeStart, rangeEnd])
+  }, [schedules, rangeStart, rangeEnd])
 
   const rangeLabel = useMemo(() => {
-    if (!rangeStart) return 'Semua Jadwal Aktif'
+    if (!rangeStart) return 'Semua Jadwal Pelayanan'
     if (!rangeEnd || rangeEnd === rangeStart) {
       return formatShortDate(rangeStart, true)
     }
@@ -153,9 +149,7 @@ export function StaffScheduleCalendarPage() {
                   <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wide">
                     KLIEN {sched.client.kodeKlien}: {sched.client.nama}
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 shrink-0">
-                    Terjadwal
-                  </span>
+                  <ScheduleStatusBadge status={sched.status} />
                 </div>
 
                 <div className="mt-2 space-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
