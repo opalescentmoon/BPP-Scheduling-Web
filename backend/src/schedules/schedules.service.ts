@@ -12,6 +12,7 @@ import {
   formatJakartaTime,
   isAfterToday,
   isOperationalDay,
+  isSlotWithinAvailability,
   isValidDate,
   isWithinOperationalHours,
   type ScheduleLogSnapshotMeta,
@@ -43,6 +44,9 @@ export const SCHEDULE_MESSAGES = {
   professionInactive:
     'Psikolog/Terapis sudah nonaktif dan tidak dapat dijadwalkan',
   roomNotFound: 'Ruangan tidak ditemukan',
+  roomInactive: 'Ruangan sedang nonaktif dan tidak dapat dipakai untuk jadwal',
+  outsideAvailability:
+    'Jam layanan harus berada dalam jadwal ketersediaan Psikolog/Terapis pada tanggal tersebut.',
   serviceNotFound: 'Layanan tidak ditemukan',
   invalidDate: 'Tanggal tidak valid',
   invalidRange: 'Jam mulai harus lebih awal dari jam selesai',
@@ -178,7 +182,8 @@ export class SchedulesService {
     assertOperationalSlot(slot);
 
     return this.repository.transaction(async (tx) => {
-      await lockResources(tx, dto.professionId, dto.roomId);
+      await lockResources(tx, dto.professionId, dto.roomId, { checkRoom: true });
+      await assertWithinAvailability(tx, dto.professionId, slot);
       await assertServiceExists(tx, dto.serviceId);
       await assertNoConflicts(tx, {
         ...slot,
@@ -222,7 +227,17 @@ export class SchedulesService {
 
       const professionId = dto.professionId ?? existing.professionId;
       const roomId = dto.roomId ?? existing.roomId;
-      await lockResources(tx, professionId, roomId);
+      // Only re-validate what the admin is changing, so a schedule whose room was
+      // deactivated (or whose availability was edited) later stays editable.
+      await lockResources(tx, professionId, roomId, {
+        checkRoom: roomId !== existing.roomId,
+      });
+      const slotChanged =
+        professionId !== existing.professionId ||
+        slot.tanggal !== existing.tanggal ||
+        slot.waktuMulai.getTime() !== existing.waktuMulai.getTime() ||
+        slot.waktuSelesai.getTime() !== existing.waktuSelesai.getTime();
+      if (slotChanged) await assertWithinAvailability(tx, professionId, slot);
       if (dto.serviceId !== undefined) {
         await assertServiceExists(tx, dto.serviceId);
       }
@@ -395,7 +410,12 @@ function assertOperationalSlot(slot: {
  * so its conflict check sees the row this one inserts. Always profession first,
  * then room, so two transactions can never wait on each other.
  */
-async function lockResources(tx: ScheduleTx, professionId: number, roomId: number) {
+async function lockResources(
+  tx: ScheduleTx,
+  professionId: number,
+  roomId: number,
+  options: { checkRoom: boolean },
+) {
   if (!(await tx.lockProfession(professionId))) {
     throw new NotFoundException(SCHEDULE_MESSAGES.professionNotFound);
   }
@@ -404,6 +424,29 @@ async function lockResources(tx: ScheduleTx, professionId: number, roomId: numbe
   }
   if (!(await tx.lockRoom(roomId))) {
     throw new NotFoundException(SCHEDULE_MESSAGES.roomNotFound);
+  }
+  if (options.checkRoom && tx.isRoomActive && !(await tx.isRoomActive(roomId))) {
+    throw new BadRequestException(SCHEDULE_MESSAGES.roomInactive);
+  }
+}
+
+/** The slot must fit inside one "Tersedia" availability entry of the profession. */
+async function assertWithinAvailability(
+  tx: ScheduleTx,
+  professionId: number,
+  slot: { tanggal: string; waktuMulai: Date; waktuSelesai: Date },
+) {
+  if (!tx.listAvailabilityWindows) return;
+  const windows = await tx.listAvailabilityWindows(professionId);
+  if (
+    !isSlotWithinAvailability(
+      slot.tanggal,
+      formatJakartaTime(slot.waktuMulai),
+      formatJakartaTime(slot.waktuSelesai),
+      windows,
+    )
+  ) {
+    throw new BadRequestException(SCHEDULE_MESSAGES.outsideAvailability);
   }
 }
 

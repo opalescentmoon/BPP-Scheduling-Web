@@ -11,4 +11,7 @@ async function bootstrap() {
   await app.listen(process.env.PORT ?? 3001);
   console.log('3: listening');
 }
-await bootstrap();
+bootstrap().catch((error) => {
+  console.error('Startup failed:', error);
+  process.exit(1);
+});

@@ -187,3 +187,44 @@ export function buildScheduleLogSnapshot(
     ...(meta?.reason ? { reason: meta.reason } : {}),
   });
 }
+
+/** One availability entry of a profession; times are Jakarta `HH:mm` of the day-window. */
+export interface AvailabilityWindow {
+  tanggalMulai: string;
+  tanggalSelesai: string;
+  waktuMulai: string;
+  waktuSelesai: string;
+  status: boolean;
+}
+
+/**
+ * True when the whole slot fits inside one "Tersedia" (`status: true`) entry that covers the date.
+ * Times are compared as Jakarta times of day, never as instants: a multi-day entry stores its
+ * times anchored to its first day.
+ */
+export function isSlotWithinAvailability(
+  tanggal: string,
+  waktuMulai: string,
+  waktuSelesai: string,
+  windows: AvailabilityWindow[],
+): boolean {
+  const coversDate = (w: AvailabilityWindow) =>
+    w.tanggalMulai <= tanggal && tanggal <= w.tanggalSelesai;
+  // A "Berhalangan" entry overlapping the slot always blocks it, even if a
+  // "Tersedia" entry also covers it (e.g. legacy data).
+  const blocked = windows.some(
+    (w) =>
+      !w.status &&
+      coversDate(w) &&
+      w.waktuMulai < waktuSelesai &&
+      waktuMulai < w.waktuSelesai,
+  );
+  if (blocked) return false;
+  return windows.some(
+    (w) =>
+      w.status &&
+      coversDate(w) &&
+      w.waktuMulai <= waktuMulai &&
+      waktuSelesai <= w.waktuSelesai,
+  );
+}

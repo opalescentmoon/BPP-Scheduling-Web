@@ -19,6 +19,7 @@ import type {
   ScheduleTx,
   SchedulesRepository,
 } from './schedules.repository.js';
+import type { AvailabilityWindow } from './schedule-rules.js';
 import { SCHEDULE_MESSAGES, SchedulesService } from './schedules.service.js';
 import type { ScheduleStatus, ScheduleView } from './schedules.types.js';
 
@@ -61,6 +62,9 @@ class FakeSchedulesRepository {
     [1, 'Ruang 1'],
     [2, 'Ruang 2'],
   ]);
+  inactiveRooms = new Set<number>();
+  /** Per-profession availability; professions without an entry are open 09:00-16:00 all of 2027. */
+  availability = new Map<number, AvailabilityWindow[]>();
   services = new Set([1]);
   private locks = new Map<string, Mutex>();
   private nextId = 100;
@@ -151,6 +155,17 @@ class FakeSchedulesRepository {
         await lock(`room:${id}`);
         return true;
       },
+      isRoomActive: async (id) => !this.inactiveRooms.has(id),
+      listAvailabilityWindows: async (id) =>
+        this.availability.get(id) ?? [
+          {
+            tanggalMulai: '2027-01-01',
+            tanggalSelesai: '2027-12-31',
+            waktuMulai: '09:00',
+            waktuSelesai: '16:00',
+            status: true,
+          },
+        ],
       serviceExists: async (id) => this.services.has(id),
       lockSchedule: async (id) => {
         await lock(`schedule:${id}`);
@@ -354,6 +369,92 @@ describe('SchedulesService', () => {
         createDto({ tanggal, waktuMulai, waktuSelesai }),
       );
       expect(created).toMatchObject({ tanggal, waktuMulai, waktuSelesai });
+    });
+  });
+
+  describe('create — room and availability rules', () => {
+    it('rejects an inactive room with 400', async () => {
+      repo.inactiveRooms.add(2);
+      await expect(service.create(createDto({ roomId: 2 }))).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.roomInactive),
+      );
+      expect(repo.schedules.size).toBe(0);
+    });
+
+    it('keeps an already-booked schedule editable after its room is deactivated', async () => {
+      const created = await service.create(createDto());
+      repo.inactiveRooms.add(1);
+      await expect(
+        service.update(created.id, { waktuSelesai: '11:00' }),
+      ).resolves.toMatchObject({ waktuSelesai: '11:00' });
+      await expect(service.update(created.id, { roomId: 1 })).resolves.toBeDefined();
+    });
+
+    it('rejects moving a schedule into an inactive room', async () => {
+      const created = await service.create(createDto());
+      repo.inactiveRooms.add(2);
+      await expect(service.update(created.id, { roomId: 2 })).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.roomInactive),
+      );
+    });
+
+    const window = (over: Partial<AvailabilityWindow>): AvailabilityWindow => ({
+      tanggalMulai: TOMORROW,
+      tanggalSelesai: TOMORROW,
+      waktuMulai: '09:00',
+      waktuSelesai: '12:00',
+      status: true,
+      ...over,
+    });
+
+    it('accepts a slot inside a Tersedia window', async () => {
+      repo.availability.set(1, [window({})]);
+      await expect(
+        service.create(createDto({ waktuMulai: '10:00', waktuSelesai: '12:00' })),
+      ).resolves.toBeDefined();
+    });
+
+    it.each([
+      ['starts before the window', { waktuMulai: '09:30', waktuSelesai: '10:30' }],
+      ['ends after the window', { waktuMulai: '11:00', waktuSelesai: '13:00' }],
+    ])('rejects a slot that %s', async (_label, times) => {
+      repo.availability.set(1, [window({ waktuMulai: '10:00', waktuSelesai: '12:00' })]);
+      await expect(service.create(createDto(times))).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.outsideAvailability),
+      );
+    });
+
+    it('rejects a date with no availability and a Berhalangan window', async () => {
+      repo.availability.set(1, [window({ tanggalMulai: '2027-02-01', tanggalSelesai: '2027-02-01' })]);
+      await expect(service.create(createDto())).rejects.toThrow(
+        BadRequestException,
+      );
+      repo.availability.set(1, [window({ status: false })]);
+      await expect(service.create(createDto())).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('rejects a slot overlapping a Berhalangan entry even inside a Tersedia window', async () => {
+      repo.availability.set(1, [
+        window({ waktuMulai: '09:00', waktuSelesai: '16:00' }),
+        window({ waktuMulai: '10:00', waktuSelesai: '11:00', status: false }),
+      ]);
+      await expect(
+        service.create(createDto({ waktuMulai: '10:30', waktuSelesai: '11:30' })),
+      ).rejects.toThrow(new BadRequestException(SCHEDULE_MESSAGES.outsideAvailability));
+      await expect(
+        service.create(createDto({ waktuMulai: '11:00', waktuSelesai: '12:00' })),
+      ).resolves.toBeDefined();
+    });
+
+    it('applies a multi-day window to every day of its range', async () => {
+      repo.availability.set(1, [
+        window({ tanggalMulai: '2027-01-11', tanggalSelesai: '2027-01-16' }),
+      ]);
+      await expect(
+        service.create(createDto({ tanggal: '2027-01-15', waktuMulai: '10:00', waktuSelesai: '11:00' })),
+      ).resolves.toBeDefined();
     });
   });
 

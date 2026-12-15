@@ -5,7 +5,7 @@ import {
   Lock,
   RefreshCw,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { MobileHeader } from '../components/MobileHeader'
@@ -31,7 +31,10 @@ import {
   firstBookableDate,
   formatIndonesianFullDate,
   formatTimeRangeWIB,
+  getAvailableWindows,
+  hasUnavailableEntry,
   isOperationalDayInJakarta,
+  isWithinAvailableWindows,
   isScheduleLocked,
   isWithinOperationalHours,
   OPERATIONAL_END_TIME,
@@ -91,7 +94,7 @@ export function ScheduleFormPage() {
 
 function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
   const navigate = useNavigate()
-  const { currentUser } = useScheduling()
+  const { currentUser, availabilities } = useScheduling()
   const { clients, professions, rooms, services } = useScheduleLookups()
   const createMutation = useCreateScheduleMutation()
   const updateMutation = useUpdateScheduleMutation()
@@ -108,6 +111,27 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
   const [waktuSelesai, setWaktuSelesai] = useState(existing?.waktuSelesai ?? '')
   const [error, setError] = useState('')
   const [conflicts, setConflicts] = useState<ScheduleConflict[]>([])
+
+  // Only active rooms can be booked; keep the schedule's current room visible when editing.
+  const roomOptions = rooms.filter((r) => r.status || r.id === existing?.roomId)
+
+  // Time must follow the psikolog/terapis' "Tersedia" schedule for the chosen date.
+  const windows = useMemo(
+    () => getAvailableWindows(availabilities, professionId, tanggal),
+    [availabilities, professionId, tanggal],
+  )
+  const canPickTime = Boolean(professionId && tanggal)
+  const slotUnchanged =
+    existing !== undefined &&
+    existing.professionId === professionId &&
+    existing.tanggal === tanggal &&
+    existing.waktuMulai === waktuMulai &&
+    existing.waktuSelesai === waktuSelesai
+  const earliest = windows[0]?.waktuMulai ?? OPERATIONAL_START_TIME
+  const latest = windows.reduce(
+    (max, w) => (w.waktuSelesai > max ? w.waktuSelesai : max),
+    windows[0]?.waktuSelesai ?? OPERATIONAL_END_TIME,
+  )
 
   const validate = (): string | null => {
     if (!clientName.trim()) return 'Nama Klien wajib diisi.'
@@ -128,6 +152,12 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
     }
     if (!isWithinOperationalHours(waktuMulai, waktuSelesai)) {
       return OPERATIONAL_SCHEDULE_MESSAGE
+    }
+    if (
+      !slotUnchanged &&
+      !isWithinAvailableWindows(windows, waktuMulai, waktuSelesai)
+    ) {
+      return 'Jam layanan harus berada dalam jadwal ketersediaan Psikolog / Terapis pada tanggal tersebut.'
     }
     return null
   }
@@ -224,7 +254,11 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
             <select
               id="sched-profession"
               value={professionId}
-              onChange={(e) => setProfessionId(Number(e.target.value))}
+              onChange={(e) => {
+                setProfessionId(Number(e.target.value))
+                setWaktuMulai('')
+                setWaktuSelesai('')
+              }}
               className={FIELD_CLASS}
             >
               <option value={0} disabled>
@@ -272,9 +306,10 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
               <option value={0} disabled>
                 Pilih Ruangan
               </option>
-              {rooms.map((r) => (
-                <option key={r.id} value={r.id}>
+              {roomOptions.map((r) => (
+                <option key={r.id} value={r.id} disabled={!r.status}>
                   {r.namaRuangan}
+                  {r.status ? '' : ' (nonaktif)'}
                 </option>
               ))}
             </select>
@@ -305,7 +340,11 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
               type="date"
               min={minDate}
               value={tanggal}
-              onChange={(e) => setTanggal(e.target.value)}
+              onChange={(e) => {
+                setTanggal(e.target.value)
+                setWaktuMulai('')
+                setWaktuSelesai('')
+              }}
               className={FIELD_CLASS}
             />
             {isSundaySelected ? (
@@ -322,33 +361,63 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
 
           <div>
             <span className={LABEL_CLASS}>Jam (WIB)</span>
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-              <input
-                type="time"
-                aria-label="Jam mulai"
-                min={OPERATIONAL_START_TIME}
-                max={OPERATIONAL_END_TIME}
-                value={waktuMulai}
-                onChange={(e) => setWaktuMulai(e.target.value)}
-                className={FIELD_CLASS}
-              />
-              <span className="text-xs font-semibold text-slate-400">s/d</span>
-              <input
-                type="time"
-                aria-label="Jam selesai"
-                value={waktuSelesai}
-                min={
-                  waktuMulai && waktuMulai > OPERATIONAL_START_TIME
-                    ? waktuMulai
-                    : OPERATIONAL_START_TIME
-                }
-                max={OPERATIONAL_END_TIME}
-                onChange={(e) => setWaktuSelesai(e.target.value)}
-                className={FIELD_CLASS}
-              />
-            </div>
+            {!canPickTime ? (
+              <p className="text-[10px] text-slate-400">
+                Pilih Psikolog / Terapis dan tanggal terlebih dahulu untuk
+                melihat jam yang tersedia.
+              </p>
+            ) : windows.length === 0 ? (
+              <p className="text-[11px] font-medium text-red-600 dark:text-red-400">
+                {hasUnavailableEntry(availabilities, professionId, tanggal)
+                  ? 'Psikolog / Terapis ini berhalangan pada tanggal tersebut.'
+                  : 'Psikolog / Terapis ini tidak memiliki jadwal ketersediaan pada tanggal tersebut.'}{' '}
+                Pilih tanggal atau Psikolog / Terapis lain.
+              </p>
+            ) : (
+              <>
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {windows.map((w) => (
+                    <button
+                      key={`${w.waktuMulai}-${w.waktuSelesai}`}
+                      type="button"
+                      onClick={() => {
+                        setWaktuMulai(w.waktuMulai)
+                        setWaktuSelesai(w.waktuSelesai)
+                      }}
+                      className="rounded-full border border-[#1D74F5]/40 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 text-[11px] font-semibold text-[#1D74F5] dark:text-blue-300"
+                    >
+                      Tersedia {formatTimeRangeWIB(w.waktuMulai, w.waktuSelesai)}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <input
+                    type="time"
+                    aria-label="Jam mulai"
+                    min={earliest}
+                    max={latest}
+                    value={waktuMulai}
+                    onChange={(e) => setWaktuMulai(e.target.value)}
+                    className={FIELD_CLASS}
+                  />
+                  <span className="text-xs font-semibold text-slate-400">
+                    s/d
+                  </span>
+                  <input
+                    type="time"
+                    aria-label="Jam selesai"
+                    value={waktuSelesai}
+                    min={waktuMulai && waktuMulai > earliest ? waktuMulai : earliest}
+                    max={latest}
+                    onChange={(e) => setWaktuSelesai(e.target.value)}
+                    className={FIELD_CLASS}
+                  />
+                </div>
+              </>
+            )}
             <p className="mt-1 text-[10px] text-slate-400">
-              Jam operasional biro: Senin–Sabtu, pukul 09.00–16.00 WIB.
+              Jam harus berada dalam jadwal ketersediaan Psikolog / Terapis
+              (Senin–Sabtu, pukul 09.00–16.00 WIB).
             </p>
           </div>
         </fieldset>

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { db } from '../../prisma/db.js';
-import { formatJakartaTime } from './schedule-rules.js';
+import { formatJakartaTime, type AvailabilityWindow } from './schedule-rules.js';
 import type {
   LogActorType,
   ScheduleStatus,
@@ -82,6 +82,10 @@ export interface ScheduleTx {
   isProfessionActive?(id: number): Promise<boolean>;
   /** Locks the room row (FOR UPDATE) so bookings for it are serialized. */
   lockRoom(id: number): Promise<boolean>;
+  /** True when the room is active (`status = true`); inactive rooms cannot be booked. */
+  isRoomActive?(id: number): Promise<boolean>;
+  /** The profession's availability entries, used to validate a booking's time. */
+  listAvailabilityWindows?(professionId: number): Promise<AvailabilityWindow[]>;
   serviceExists(id: number): Promise<boolean>;
   lockSchedule(id: number): Promise<ScheduleRow | null>;
   findConflicts(query: ConflictQuery): Promise<ScheduleView[]>;
@@ -214,6 +218,20 @@ function scheduleTx(tx: Queryable): ScheduleTx {
     },
     async lockRoom(id) {
       return Boolean(await orm.Rooms.where({ id }).forUpdate().first());
+    },
+    async isRoomActive(id) {
+      const row = await orm.Rooms.where({ id }).first();
+      return Boolean(row?.status);
+    },
+    async listAvailabilityWindows(professionId) {
+      const rows = await orm.Availabilities.where({ professionId }).all();
+      return rows.map((row) => ({
+        tanggalMulai: row.tanggal,
+        tanggalSelesai: row.tanggalSelesai ?? row.tanggal,
+        waktuMulai: formatJakartaTime(row.waktuMulai),
+        waktuSelesai: formatJakartaTime(row.waktuSelesai),
+        status: row.status,
+      }));
     },
     async serviceExists(id) {
       return Boolean(await orm.Services.where({ id }).first());

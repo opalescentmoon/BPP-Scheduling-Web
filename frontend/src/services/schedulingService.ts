@@ -1,4 +1,4 @@
-import type { Role } from '../types/scheduling'
+import type { Availability, Role } from '../types/scheduling'
 import {
   BIDANG_KEAHLIAN_LABELS,
   JENIS_PROFESI_LABELS,
@@ -146,5 +146,66 @@ export function isWithinOperationalHours(
     waktuMulai >= OPERATIONAL_START_TIME &&
     waktuSelesai <= OPERATIONAL_END_TIME &&
     waktuSelesai > waktuMulai
+  )
+}
+
+export interface AvailabilityWindowSlot {
+  waktuMulai: string
+  waktuSelesai: string
+}
+
+function coversDate(a: Availability, tanggal: string): boolean {
+  return (a.tanggalMulai ?? a.tanggal) <= tanggal &&
+    tanggal <= (a.tanggalSelesai ?? a.tanggal)
+}
+
+/**
+ * "Tersedia" windows (HH:mm WIB) of one psikolog/terapis on `tanggal`, earliest first.
+ * Times are time-of-day: a multi-day entry applies its hours to every day of its range.
+ * A window that overlaps a "Berhalangan" entry on that date is left out.
+ */
+export function getAvailableWindows(
+  availabilities: Availability[],
+  professionId: number,
+  tanggal: string,
+): AvailabilityWindowSlot[] {
+  if (!professionId || !tanggal) return []
+  const forDay = availabilities.filter(
+    (a) => a.professionId === professionId && coversDate(a, tanggal),
+  )
+  const blocked = forDay.filter((a) => !a.status)
+  return forDay
+    .filter(
+      (a) =>
+        a.status &&
+        !blocked.some(
+          (b) =>
+            b.waktuMulai < a.waktuSelesai && a.waktuMulai < b.waktuSelesai,
+        ),
+    )
+    .map((a) => ({ waktuMulai: a.waktuMulai, waktuSelesai: a.waktuSelesai }))
+    .sort((a, b) => a.waktuMulai.localeCompare(b.waktuMulai))
+}
+
+/** True when the professional marked themselves "Berhalangan" at any time on `tanggal`. */
+export function hasUnavailableEntry(
+  availabilities: Availability[],
+  professionId: number,
+  tanggal: string,
+): boolean {
+  return availabilities.some(
+    (a) =>
+      !a.status && a.professionId === professionId && coversDate(a, tanggal),
+  )
+}
+
+/** True when `[waktuMulai, waktuSelesai]` fits entirely inside one of the windows. */
+export function isWithinAvailableWindows(
+  windows: AvailabilityWindowSlot[],
+  waktuMulai: string,
+  waktuSelesai: string,
+): boolean {
+  return windows.some(
+    (w) => w.waktuMulai <= waktuMulai && waktuSelesai <= w.waktuSelesai,
   )
 }

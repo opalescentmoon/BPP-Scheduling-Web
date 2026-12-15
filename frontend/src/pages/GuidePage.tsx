@@ -3,43 +3,84 @@ import { useState } from 'react'
 import { MobileHeader } from '../components/MobileHeader'
 import { MobileShell } from '../components/MobileShell'
 import { getDefaultRouteForRole, useAuth } from '../context/authStore'
+import { Role } from '../types/scheduling'
 
-const GUIDE_ITEMS = [
+type GuideItem = {
+  id: number
+  title: string
+  content: string
+  roles?: Role[]
+}
+
+const GUIDE_ITEMS: GuideItem[] = [
   {
     id: 1,
-    title: 'Lorem Ipsum',
+    title: 'Tentang Aplikasi',
     content:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Panduan pembuatan dan pengelolaan jadwal layanan psikologi BPP Consultant.',
+      'Aplikasi ini dipakai BPP Consultant untuk mengatur jadwal layanan psikologi: Admin membuat jadwal, Psikolog/Terapis (Staff) mengatur ketersediaan dan melihat jadwalnya, dan Owner memantau seluruh jadwal serta riwayat perubahan.',
   },
   {
     id: 2,
-    title: 'Lorem Ipsum',
+    title: 'Aturan Penjadwalan',
     content:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
+      'Jadwal hanya dapat dibuat untuk tanggal mulai besok (H+1), Senin–Sabtu, pukul 09.00–16.00 WIB. Jadwal pada hari-H atau yang sudah lewat tidak dapat diubah maupun dibatalkan. Satu Psikolog/Terapis dan satu ruangan tidak dapat dipakai dua jadwal pada jam yang sama.',
   },
   {
     id: 3,
-    title: 'Lorem Ipsum',
+    title: 'Membuat Jadwal Layanan',
+    roles: [Role.ADMIN],
     content:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.',
+      'Buka Buat Jadwal, lalu isi Nama Klien, pilih Psikolog/Terapis, Jenis Layanan, Ruangan, dan Tanggal. Setelah Psikolog/Terapis dan tanggal dipilih, aplikasi menampilkan jam ketersediaannya; jam layanan harus berada di dalam jam tersebut. Ruangan yang nonaktif tidak dapat dipilih. Tekan Simpan Jadwal Layanan untuk menyimpan.',
   },
   {
     id: 4,
-    title: 'Lorem Ipsum',
+    title: 'Mengubah, Membatalkan, dan Status Sesi',
+    roles: [Role.ADMIN],
     content:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum.',
+      'Pilih jadwal di kalender untuk mengubah detailnya atau menghapusnya (hanya sebelum hari-H). Status sesi dapat diperbarui menjadi Selesai, Dibatalkan, atau Tidak Hadir lewat tombol Ubah Status Jadwal. Sesi yang sudah lewat waktunya akan ditandai Selesai otomatis.',
   },
   {
     id: 5,
-    title: 'Lorem Ipsum',
+    title: 'Mengatur Ketersediaan',
+    roles: [Role.STAFF],
     content:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia.',
+      'Di menu Ketersediaan, tambahkan rentang tanggal dan jam, lalu tandai Tersedia atau Berhalangan. Admin hanya dapat menjadwalkan klien pada jam yang Anda tandai Tersedia, sehingga pastikan jadwal ini selalu diperbarui. Ketersediaan hanya bisa diatur Senin–Sabtu, pukul 09.00–16.00 WIB.',
+  },
+  {
+    id: 6,
+    title: 'Melihat Ketersediaan Psikolog/Terapis',
+    roles: [Role.ADMIN, Role.OWNER],
+    content:
+      'Menu Ketersediaan menampilkan jadwal Tersedia dan Berhalangan seluruh Psikolog/Terapis. Data ini hanya dapat dilihat; perubahannya dilakukan oleh Psikolog/Terapis yang bersangkutan.',
+  },
+  {
+    id: 7,
+    title: 'Riwayat Layanan',
+    content:
+      'Menu Riwayat menampilkan sesi yang sudah selesai, dibatalkan, tidak hadir, atau sudah lewat. Gunakan filter tanggal, status, atau Psikolog/Terapis untuk mempersempit daftar.',
+  },
+  {
+    id: 8,
+    title: 'Data Master dan Staff',
+    roles: [Role.ADMIN],
+    content:
+      'Admin dapat mengelola data ruangan, klien, layanan, dan akun Staff. Menonaktifkan ruangan atau akun membuatnya tidak bisa dipilih untuk jadwal baru, sementara riwayatnya tetap tersimpan. Perubahan data penting meminta konfirmasi kata sandi (sudo mode).',
+  },
+  {
+    id: 9,
+    title: 'Log Perubahan Jadwal',
+    roles: [Role.OWNER],
+    content:
+      'Menu Log Perubahan mencatat siapa mengubah, membatalkan, atau memperbarui status jadwal beserta waktunya, termasuk perubahan otomatis oleh sistem.',
   },
 ]
 
 export function GuidePage() {
   const { user } = useAuth()
   const [openId, setOpenId] = useState<number | null>(null)
+  const items = GUIDE_ITEMS.filter(
+    (item) => !item.roles || (user && item.roles.includes(user.role)),
+  )
   const homePath = user ? getDefaultRouteForRole(user.role) : '/dashboard'
 
   return (
@@ -51,7 +92,7 @@ export function GuidePage() {
       />
 
       <main className="flex-1 px-5 py-5 space-y-3 overflow-y-auto">
-        {GUIDE_ITEMS.map((item) => {
+        {items.map((item) => {
           const isOpen = openId === item.id
           return (
             <div
