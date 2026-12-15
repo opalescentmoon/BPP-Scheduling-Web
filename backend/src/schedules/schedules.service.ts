@@ -11,7 +11,9 @@ import {
   buildScheduleLogSnapshot,
   formatJakartaTime,
   isAfterToday,
+  isOperationalDay,
   isValidDate,
+  isWithinOperationalHours,
   type ScheduleLogSnapshotMeta,
   toJakartaInstant,
 } from './schedule-rules.js';
@@ -44,6 +46,8 @@ export const SCHEDULE_MESSAGES = {
   serviceNotFound: 'Layanan tidak ditemukan',
   invalidDate: 'Tanggal tidak valid',
   invalidRange: 'Jam mulai harus lebih awal dari jam selesai',
+  outsideOperationalSchedule:
+    'Jadwal layanan hanya dapat disimpan pada hari operasional biro (Senin–Sabtu, pukul 09.00–16.00 WIB).',
   sameDayCreate:
     'Jadwal hanya dapat dibuat untuk tanggal setelah hari ini (WIB). Hari-H dan tanggal yang sudah lewat tidak diperbolehkan.',
   sameDayMoveTo:
@@ -76,13 +80,23 @@ export class SchedulesService {
     if (user.role === Role.STAFF) {
       const professionId = user.profession?.id;
       if (professionId === undefined) return [];
-      return this.repository.list({ from: query.from, to: query.to, professionId });
+      return this.repository.list({
+        from: query.from,
+        to: query.to,
+        professionId,
+        status: query.status,
+      });
     }
-    return this.repository.list({ from: query.from, to: query.to });
+    return this.repository.list({
+      from: query.from,
+      to: query.to,
+      status: query.status,
+    });
   }
 
   /**
-   * Past sessions (`waktuSelesai < now`, WIB).
+   * Session history: sessions that have reached a terminal status
+   * (`COMPLETED`, `CANCELLED`, `NO_SHOW`) OR whose `waktuSelesai < now` (WIB).
    * ADMIN & OWNER can inspect all staff or filter by `staffId`.
    * STAFF are locked to their own profession and get 403 if requesting another staff's `staffId`.
    */
@@ -161,6 +175,7 @@ export class SchedulesService {
     if (!isAfterToday(slot.tanggal)) {
       throw new BadRequestException(SCHEDULE_MESSAGES.sameDayCreate);
     }
+    assertOperationalSlot(slot);
 
     return this.repository.transaction(async (tx) => {
       await lockResources(tx, dto.professionId, dto.roomId);
@@ -203,6 +218,7 @@ export class SchedulesService {
       if (!isAfterToday(slot.tanggal)) {
         throw new BadRequestException(SCHEDULE_MESSAGES.sameDayMoveTo);
       }
+      assertOperationalSlot(slot);
 
       const professionId = dto.professionId ?? existing.professionId;
       const roomId = dto.roomId ?? existing.roomId;
@@ -358,6 +374,19 @@ function buildSlot(tanggal: string, mulai: string, selesai: string) {
     throw new BadRequestException(SCHEDULE_MESSAGES.invalidRange);
   }
   return { tanggal, waktuMulai, waktuSelesai };
+}
+
+function assertOperationalSlot(slot: {
+  tanggal: string;
+  waktuMulai: Date;
+  waktuSelesai: Date;
+}) {
+  if (
+    !isOperationalDay(slot.tanggal) ||
+    !isWithinOperationalHours(slot.tanggal, slot.waktuMulai, slot.waktuSelesai)
+  ) {
+    throw new BadRequestException(SCHEDULE_MESSAGES.outsideOperationalSchedule);
+  }
 }
 
 /**

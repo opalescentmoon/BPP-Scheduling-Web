@@ -95,15 +95,20 @@ describe('SchedulesController (HTTP, RBAC & validation)', () => {
   const http = () => request(app.getHttpServer());
 
   it.each([Role.ADMIN, Role.OWNER, Role.STAFF])('lets %s read schedules and lookups', async (role) => {
-    await http().get('/schedules?from=2027-01-01&to=2027-01-31').set('x-test-role', role).expect(200);
+    await http().get('/schedules?from=2027-01-01&to=2027-01-31&status=SCHEDULED').set('x-test-role', role).expect(200);
     expect(service.list).toHaveBeenCalledWith(
       expect.objectContaining({ role }),
-      { from: '2027-01-01', to: '2027-01-31' },
+      { from: '2027-01-01', to: '2027-01-31', status: 'SCHEDULED' },
     );
     await http().get('/schedules/5').set('x-test-role', role).expect(200);
     await http().get('/rooms').set('x-test-role', role).expect(200);
     await http().get('/services').set('x-test-role', role).expect(200);
     await http().get('/professions').set('x-test-role', role).expect(200);
+  });
+
+  it('rejects invalid status query param on GET /schedules with 400', async () => {
+    await http().get('/schedules?status=INVALID').set('x-test-role', Role.ADMIN).expect(400);
+    expect(service.list).not.toHaveBeenCalled();
   });
 
   it.each([Role.OWNER, Role.STAFF])('forbids %s from creating, editing and deleting', async (role) => {

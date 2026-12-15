@@ -31,7 +31,12 @@ import {
   firstBookableDate,
   formatIndonesianFullDate,
   formatTimeRangeWIB,
+  isOperationalDayInJakarta,
   isScheduleLocked,
+  isWithinOperationalHours,
+  OPERATIONAL_END_TIME,
+  OPERATIONAL_SCHEDULE_MESSAGE,
+  OPERATIONAL_START_TIME,
 } from '../services/schedulingService'
 import type {
   ScheduleConflict,
@@ -115,8 +120,14 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
     if (tanggal < minDate) {
       return 'Jadwal hanya dapat dibuat atau dipindahkan ke tanggal setelah hari ini (WIB).'
     }
+    if (!isOperationalDayInJakarta(tanggal)) {
+      return OPERATIONAL_SCHEDULE_MESSAGE
+    }
     if (waktuSelesai <= waktuMulai) {
       return 'Jam mulai harus lebih awal dari jam selesai.'
+    }
+    if (!isWithinOperationalHours(waktuMulai, waktuSelesai)) {
+      return OPERATIONAL_SCHEDULE_MESSAGE
     }
     return null
   }
@@ -155,8 +166,11 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
     }
   }
 
+  const isSundaySelected = Boolean(tanggal && !isOperationalDayInJakarta(tanggal))
+
   return (
     <form
+      noValidate
       onSubmit={(e) => void handleSubmit(e)}
       className="flex-1 flex flex-col justify-between px-6 py-5 overflow-y-auto"
     >
@@ -275,7 +289,13 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
                 Hari, Tanggal
               </label>
               {tanggal && (
-                <span className="text-[11px] font-semibold text-[#1D74F5] dark:text-blue-400">
+                <span
+                  className={`text-[11px] font-semibold ${
+                    isSundaySelected
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-[#1D74F5] dark:text-blue-400'
+                  }`}
+                >
                   {formatIndonesianFullDate(tanggal)}
                 </span>
               )}
@@ -288,10 +308,16 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
               onChange={(e) => setTanggal(e.target.value)}
               className={FIELD_CLASS}
             />
-            <p className="mt-1 text-[10px] text-slate-400">
-              Paling cepat {formatIndonesianFullDate(minDate)}. Hari-H tidak
-              dapat dipilih.
-            </p>
+            {isSundaySelected ? (
+              <p className="mt-1 text-[10px] font-medium text-red-600 dark:text-red-400">
+                Hari Minggu di luar hari operasional biro (Senin–Sabtu).
+              </p>
+            ) : (
+              <p className="mt-1 text-[10px] text-slate-400">
+                Paling cepat {formatIndonesianFullDate(minDate)}. Hari-H dan
+                hari Minggu tidak dapat dipilih.
+              </p>
+            )}
           </div>
 
           <div>
@@ -300,6 +326,8 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
               <input
                 type="time"
                 aria-label="Jam mulai"
+                min={OPERATIONAL_START_TIME}
+                max={OPERATIONAL_END_TIME}
                 value={waktuMulai}
                 onChange={(e) => setWaktuMulai(e.target.value)}
                 className={FIELD_CLASS}
@@ -309,11 +337,19 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
                 type="time"
                 aria-label="Jam selesai"
                 value={waktuSelesai}
-                min={waktuMulai || undefined}
+                min={
+                  waktuMulai && waktuMulai > OPERATIONAL_START_TIME
+                    ? waktuMulai
+                    : OPERATIONAL_START_TIME
+                }
+                max={OPERATIONAL_END_TIME}
                 onChange={(e) => setWaktuSelesai(e.target.value)}
                 className={FIELD_CLASS}
               />
             </div>
+            <p className="mt-1 text-[10px] text-slate-400">
+              Jam operasional biro: Senin–Sabtu, pukul 09.00–16.00 WIB.
+            </p>
           </div>
         </fieldset>
 
@@ -357,7 +393,16 @@ function ScheduleForm({ existing }: { existing?: ScheduleWithRelations }) {
         schedule={statusModalOpen && existing ? existing : null}
         role={currentUser?.role}
         onClose={() => setStatusModalOpen(false)}
-        onSuccess={() => navigate('/schedules')}
+        onSuccess={(updated) =>
+          navigate('/schedules', {
+            state: {
+              notice:
+                updated.status === 'CANCELLED'
+                  ? `Jadwal Klien ${updated.client.nama} berhasil dibatalkan.`
+                  : `Status jadwal Klien ${updated.client.nama} diperbarui menjadi ${SCHEDULE_STATUS_META[updated.status].label}.`,
+            },
+          })
+        }
       />
     </form>
   )

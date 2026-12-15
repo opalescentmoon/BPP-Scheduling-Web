@@ -123,7 +123,7 @@ export function StaffDashboardPage() {
                     upcomingSchedule.waktuMulai,
                     upcomingSchedule.waktuSelesai,
                   )}{' '}
-                  â€¢ {upcomingSchedule.room.namaRuangan}
+                  • {upcomingSchedule.room.namaRuangan}
                 </p>
               </div>
             </div>

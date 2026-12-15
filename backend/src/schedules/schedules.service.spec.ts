@@ -26,6 +26,8 @@ import type { ScheduleStatus, ScheduleView } from './schedules.types.js';
 const NOW = new Date('2027-01-10T02:00:00Z');
 const TODAY = '2027-01-10';
 const TOMORROW = '2027-01-11';
+const SATURDAY = '2027-01-16';
+const NEXT_SUNDAY = '2027-01-17';
 const YESTERDAY = '2027-01-09';
 
 /** Minimal async mutex: the stand-in for a Postgres row lock. */
@@ -81,15 +83,22 @@ class FakeSchedulesRepository {
     });
   }
 
-  list = vi.fn(async (filter: { professionId?: number }) =>
+  list = vi.fn(async (filter: { professionId?: number; status?: ScheduleStatus }) =>
     [...this.schedules.values()]
       .filter((s) => filter.professionId === undefined || s.professionId === filter.professionId)
+      .filter((s) => filter.status === undefined || s.status === filter.status)
       .map((s) => this.view(s)),
   );
 
   listHistory = vi.fn(async (filter: HistoryFilter) => {
     const matched = [...this.schedules.values()]
-      .filter((s) => s.waktuSelesai < filter.before)
+      .filter(
+        (s) =>
+          s.waktuSelesai < filter.before ||
+          s.status === 'COMPLETED' ||
+          s.status === 'CANCELLED' ||
+          s.status === 'NO_SHOW',
+      )
       .filter((s) => filter.professionId === undefined || s.professionId === filter.professionId)
       .filter((s) => filter.from === undefined || s.tanggal >= filter.from)
       .filter((s) => filter.to === undefined || s.tanggal <= filter.to)
@@ -305,6 +314,49 @@ describe('SchedulesService', () => {
     });
   });
 
+  describe('create — bureau operational schedule (Senin–Sabtu, 09:00–16:00 WIB)', () => {
+    it('rejects Sunday 10:00–11:00 WIB with 400', async () => {
+      await expect(
+        service.create(
+          createDto({
+            tanggal: NEXT_SUNDAY,
+            waktuMulai: '10:00',
+            waktuSelesai: '11:00',
+          }),
+        ),
+      ).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.outsideOperationalSchedule),
+      );
+      expect(repo.schedules.size).toBe(0);
+    });
+
+    it.each([
+      ['Senin 08:30–09:30 WIB (sebelum jam buka)', TOMORROW, '08:30', '09:30'],
+      ['Sabtu 08:30–09:30 WIB (sebelum jam buka)', SATURDAY, '08:30', '09:30'],
+      ['Senin 15:30–16:30 WIB (melewati jam tutup)', TOMORROW, '15:30', '16:30'],
+      ['Sabtu 15:30–16:30 WIB (melewati jam tutup)', SATURDAY, '15:30', '16:30'],
+    ])('rejects %s with 400', async (_label, tanggal, waktuMulai, waktuSelesai) => {
+      await expect(
+        service.create(createDto({ tanggal, waktuMulai, waktuSelesai })),
+      ).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.outsideOperationalSchedule),
+      );
+      expect(repo.schedules.size).toBe(0);
+    });
+
+    it.each([
+      ['Senin 09:00–10:00 WIB', TOMORROW, '09:00', '10:00'],
+      ['Senin 15:00–16:00 WIB', TOMORROW, '15:00', '16:00'],
+      ['Sabtu 09:00–10:00 WIB', SATURDAY, '09:00', '10:00'],
+      ['Sabtu 15:00–16:00 WIB', SATURDAY, '15:00', '16:00'],
+    ])('allows %s', async (_label, tanggal, waktuMulai, waktuSelesai) => {
+      const created = await service.create(
+        createDto({ tanggal, waktuMulai, waktuSelesai }),
+      );
+      expect(created).toMatchObject({ tanggal, waktuMulai, waktuSelesai });
+    });
+  });
+
   describe('create — conflict prevention', () => {
     beforeEach(() => {
       repo.seed({
@@ -339,7 +391,7 @@ describe('SchedulesService', () => {
 
     it('returns 409 when the same room overlaps with another psikolog', async () => {
       const error = await service
-        .create(createDto({ professionId: 2, waktuMulai: '08:30', waktuSelesai: '09:15' }))
+        .create(createDto({ professionId: 2, waktuMulai: '09:15', waktuSelesai: '09:45' }))
         .catch((e: unknown) => e);
       expect(error).toBeInstanceOf(ConflictException);
       expect(
@@ -448,6 +500,61 @@ describe('SchedulesService', () => {
 
     it('returns 404 for an unknown schedule', async () => {
       await expect(service.update(999, { roomId: 2 })).rejects.toThrow(NotFoundException);
+    });
+
+    it('rejects updating a schedule onto Sunday or outside 09:00–16:00 WIB', async () => {
+      await expect(
+        service.update(1, { tanggal: NEXT_SUNDAY, waktuMulai: '10:00', waktuSelesai: '11:00' }),
+      ).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.outsideOperationalSchedule),
+      );
+
+      await expect(
+        service.update(1, { tanggal: NEXT_SUNDAY }),
+      ).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.outsideOperationalSchedule),
+      );
+
+      await expect(
+        service.update(1, { waktuMulai: '08:30', waktuSelesai: '09:30' }),
+      ).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.outsideOperationalSchedule),
+      );
+
+      await expect(
+        service.update(1, { waktuMulai: '15:30', waktuSelesai: '16:30' }),
+      ).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.outsideOperationalSchedule),
+      );
+
+      await expect(
+        service.update(1, { waktuMulai: '08:30' }),
+      ).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.outsideOperationalSchedule),
+      );
+
+      await expect(
+        service.update(1, { waktuSelesai: '16:30' }),
+      ).rejects.toThrow(
+        new BadRequestException(SCHEDULE_MESSAGES.outsideOperationalSchedule),
+      );
+
+      // Original schedule remains untouched
+      expect(repo.schedules.get(1)?.tanggal).toBe(TOMORROW);
+    });
+
+    it('allows updating a schedule to boundary operational slots (Senin–Sabtu 09:00–10:00 and 15:00–16:00 WIB)', async () => {
+      const moved = await service.update(1, {
+        tanggal: SATURDAY,
+        waktuMulai: '15:00',
+        waktuSelesai: '16:00',
+      });
+      expect(moved).toMatchObject({
+        id: 1,
+        tanggal: SATURDAY,
+        waktuMulai: '15:00',
+        waktuSelesai: '16:00',
+      });
     });
   });
 
@@ -596,7 +703,7 @@ describe('SchedulesService', () => {
     });
 
     it('logs UPDATED with before and after snapshots', async () => {
-      repo.seed({ id: 5, clientId: 1, professionId: 1, roomId: 1, serviceId: 1, tanggal: TOMORROW, mulai: '08:00', selesai: '09:00' });
+      repo.seed({ id: 5, clientId: 1, professionId: 1, roomId: 1, serviceId: 1, tanggal: TOMORROW, mulai: '09:00', selesai: '10:00' });
       await service.update(5, { roomId: 2 }, admin);
       expect(repo.logs[0].aktivitas).toBe('UPDATED');
       expect(JSON.parse(repo.logs[0].dataSebelum).ruangan).toBe('Ruang 1');
@@ -637,9 +744,26 @@ describe('SchedulesService', () => {
       await expect(service.findOne(makeUser(Role.STAFF, 2), 2)).resolves.toMatchObject({ id: 2 });
       await expect(service.findOne(makeUser(Role.STAFF, 2), 1)).rejects.toThrow(NotFoundException);
     });
+
+    it('filters active SCHEDULED sessions when status=SCHEDULED is requested', async () => {
+      repo.seed({
+        id: 3, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
+        tanggal: TODAY, mulai: '10:00', selesai: '11:00', status: 'COMPLETED',
+      });
+      repo.seed({
+        id: 4, clientId: 1, professionId: 2, roomId: 2, serviceId: 1,
+        tanggal: TODAY, mulai: '11:00', selesai: '12:00', status: 'CANCELLED',
+      });
+
+      const activeForAdmin = await service.list(makeUser(Role.ADMIN), { status: 'SCHEDULED' });
+      expect(activeForAdmin.map((s) => s.id)).toEqual([1, 2]);
+
+      const activeForStaff2 = await service.list(makeUser(Role.STAFF, 2), { status: 'SCHEDULED' });
+      expect(activeForStaff2.map((s) => s.id)).toEqual([2]);
+    });
   });
 
-  describe('listHistory (past sessions, RBAC, filters & pagination)', () => {
+  describe('listHistory (past or terminal sessions, RBAC, filters & pagination)', () => {
     beforeEach(() => {
       // NOW = 2027-01-10 09:00 WIB
       // Past: ended before 09:00 WIB today (still SCHEDULED)
@@ -657,21 +781,73 @@ describe('SchedulesService', () => {
         id: 3, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
         tanggal: '2027-01-08', mulai: '10:00', selesai: '11:00', status: 'NO_SHOW',
       });
-      // Boundary: ends exactly at NOW (09:00 WIB) -> NOT strictly past
+      // Boundary: ends exactly at NOW (09:00 WIB) and still SCHEDULED -> NOT strictly past & not terminal
       repo.seed({
         id: 4, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
-        tanggal: TODAY, mulai: '08:00', selesai: '09:00', status: 'COMPLETED',
+        tanggal: TODAY, mulai: '08:00', selesai: '09:00', status: 'SCHEDULED',
       });
-      // Ongoing/Future today (09:30-10:30 WIB)
+      // Ongoing/Future today (09:30-10:30 WIB), still SCHEDULED
       repo.seed({
         id: 5, clientId: 1, professionId: 2, roomId: 2, serviceId: 1,
         tanggal: TODAY, mulai: '09:30', selesai: '10:30', status: 'SCHEDULED',
       });
-      // Tomorrow
+      // Tomorrow, still SCHEDULED
       repo.seed({
         id: 6, clientId: 1, professionId: 1, roomId: 1, serviceId: 1,
         tanggal: TOMORROW, mulai: '09:00', selesai: '10:00', status: 'SCHEDULED',
       });
+    });
+
+    it('immediately includes a SCHEDULED session marked COMPLETED early (before waktuSelesai) in history for ADMIN, OWNER, and owning STAFF, and removes it from active SCHEDULED list', async () => {
+      const admin = makeUser(Role.ADMIN);
+
+      // Before manual completion, today's 09:30-10:30 session (#5) is NOT in history
+      const beforeHistory = await service.listHistory(admin, {});
+      expect(beforeHistory.items.map((i) => i.id)).not.toContain(5);
+
+      // Admin manually marks session #5 COMPLETED before end time (10:30 WIB > NOW 09:00 WIB)
+      const updated = await service.updateStatus(5, 'COMPLETED', admin);
+      expect(updated.status).toBe('COMPLETED');
+
+      // Immediately appears in history for ADMIN & OWNER as newest item with status COMPLETED
+      for (const role of [Role.ADMIN, Role.OWNER] as const) {
+        const result = await service.listHistory(makeUser(role), {});
+        expect(result.items[0]).toMatchObject({
+          id: 5,
+          status: 'COMPLETED',
+          sessionStatus: 'COMPLETED',
+        });
+        const completedOnly = await service.listHistory(makeUser(role), {
+          status: 'COMPLETED',
+        });
+        expect(completedOnly.items.map((i) => i.id)).toEqual([5, 2]);
+      }
+
+      // Immediately appears in history for owning STAFF (professionId = 2)
+      const staff2History = await service.listHistory(makeUser(Role.STAFF, 2), {});
+      expect(staff2History.items.map((i) => i.id)).toEqual([5, 2]);
+
+      // Hidden from another STAFF (professionId = 1)
+      const staff1History = await service.listHistory(makeUser(Role.STAFF, 1), {});
+      expect(staff1History.items.map((i) => i.id)).not.toContain(5);
+
+      // No longer returned when querying active SCHEDULED sessions
+      const activeForStaff2 = await service.list(makeUser(Role.STAFF, 2), {
+        status: 'SCHEDULED',
+      });
+      expect(activeForStaff2.map((s) => s.id)).not.toContain(5);
+    });
+
+    it('also includes future CANCELLED and NO_SHOW sessions in history immediately', async () => {
+      const admin = makeUser(Role.ADMIN);
+      await service.updateStatus(6, 'CANCELLED', admin);
+      await service.updateStatus(5, 'NO_SHOW', admin);
+
+      const history = await service.listHistory(admin, {});
+      expect(history.items.slice(0, 2).map((i) => ({ id: i.id, status: i.status }))).toEqual([
+        { id: 6, status: 'CANCELLED' },
+        { id: 5, status: 'NO_SHOW' },
+      ]);
     });
 
     it('returns all past sessions with ScheduleStatus ordered newest first for ADMIN and OWNER', async () => {

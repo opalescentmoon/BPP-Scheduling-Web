@@ -112,6 +112,11 @@ export class ListSchedulesQueryDto {
   @IsOptional()
   @Matches(DATE_PATTERN, { message: 'to harus berformat YYYY-MM-DD' })
   to?: string;
+
+  @IsOptional()
+  @Transform(emptyToUndefined)
+  @IsIn(SCHEDULE_STATUSES)
+  status?: ScheduleStatus;
 }
 
 export class ListScheduleHistoryQueryDto {

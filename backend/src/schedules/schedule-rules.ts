@@ -27,8 +27,26 @@ const TIME_FORMAT = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat('en-US', {
+  timeZone: APP_TIMEZONE,
+  weekday: 'short',
+});
+
+const WEEKDAY_INDEX: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
+
 export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export const OPERATIONAL_START_TIME = '09:00';
+export const OPERATIONAL_END_TIME = '16:00';
 
 export const DEFAULT_AUTO_COMPLETE_GRACE_HOURS = 2;
 export const DEFAULT_AUTO_COMPLETE_INTERVAL_MINUTES = 5;
@@ -90,6 +108,36 @@ export function toJakartaInstant(tanggal: string, time: string): Date {
 /** `HH:mm` of an instant, read in WIB. */
 export function formatJakartaTime(instant: Date): string {
   return TIME_FORMAT.format(instant);
+}
+
+/** Day of week in WIB (`0` = Minggu, `1` = Senin, ..., `6` = Sabtu). */
+export function getJakartaDayOfWeek(tanggal: string): number {
+  const weekday = WEEKDAY_FORMAT.format(toJakartaInstant(tanggal, '00:00'));
+  return WEEKDAY_INDEX[weekday] ?? -1;
+}
+
+/** True when `tanggal` falls on a bureau operational day (Senin–Sabtu, WIB). */
+export function isOperationalDay(tanggal: string): boolean {
+  const day = getJakartaDayOfWeek(tanggal);
+  return day >= 1 && day <= 6;
+}
+
+/**
+ * True when `[waktuMulai, waktuSelesai]` on `tanggal` lies within bureau
+ * operational hours (`09:00`–`16:00` WIB) with `waktuSelesai > waktuMulai`.
+ */
+export function isWithinOperationalHours(
+  tanggal: string,
+  waktuMulai: Date,
+  waktuSelesai: Date,
+): boolean {
+  const opening = toJakartaInstant(tanggal, OPERATIONAL_START_TIME);
+  const closing = toJakartaInstant(tanggal, OPERATIONAL_END_TIME);
+  return (
+    waktuMulai.getTime() >= opening.getTime() &&
+    waktuSelesai.getTime() <= closing.getTime() &&
+    waktuSelesai.getTime() > waktuMulai.getTime()
+  );
 }
 
 /** Half-open interval overlap: touching ranges (09:00-10:00 and 10:00-11:00) do not overlap. */

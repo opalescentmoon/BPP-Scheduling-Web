@@ -27,6 +27,7 @@ export const SCHEDULE_ENDPOINTS = {
 export interface ScheduleRange {
   from?: string
   to?: string
+  status?: ScheduleStatus
 }
 
 export async function fetchSchedules(

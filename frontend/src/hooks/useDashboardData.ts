@@ -61,13 +61,14 @@ export function useUserProfileQuery() {
 }
 
 /**
- * Read-only schedule view state for Staff/Owner views, from GET /schedules.
- * The API returns every schedule to OWNER and only their own to STAFF; the
- * query polls and refetches on focus (see useSchedulesQuery).
+ * Read-only active schedule view state for Staff/Owner views, from
+ * GET /schedules?status=SCHEDULED. The API returns every active schedule to
+ * OWNER and only their own to STAFF; the query polls and refetches on focus
+ * (see useSchedulesQuery).
  */
 export function useRoleSchedulesState() {
   const { profile } = useUserProfileQuery()
-  const query = useSchedulesQuery()
+  const query = useSchedulesQuery({ status: 'SCHEDULED' })
   const schedules = useMemo<ScheduleWithRelations[]>(
     () => query.data ?? [],
     [query.data],

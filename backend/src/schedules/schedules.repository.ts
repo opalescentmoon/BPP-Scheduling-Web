@@ -51,10 +51,17 @@ export interface ConflictQuery {
   excludeId?: number;
 }
 
+const TERMINAL_HISTORY_STATUSES: ScheduleStatus[] = [
+  'COMPLETED',
+  'CANCELLED',
+  'NO_SHOW',
+];
+
 export interface ListFilter {
   from?: string;
   to?: string;
   professionId?: number;
+  status?: ScheduleStatus;
 }
 
 export interface HistoryFilter {
@@ -108,6 +115,10 @@ export class SchedulesRepository {
       const professionId = filter.professionId;
       query = query.where((s) => s.professionId.eq(professionId));
     }
+    if (filter.status !== undefined) {
+      const status = filter.status;
+      query = query.where((s) => s.status.eq(status));
+    }
     const rows = await query
       .orderBy((s) => s.tanggal.asc())
       .orderBy((s) => s.waktuMulai.asc())
@@ -119,10 +130,16 @@ export class SchedulesRepository {
     filter: HistoryFilter,
   ): Promise<{ items: ScheduleView[]; total: number }> {
     let countQuery = db.orm.public.Schedules.where((s) =>
-      s.waktuSelesai.lt(filter.before),
+      or(
+        s.waktuSelesai.lt(filter.before),
+        s.status.in(TERMINAL_HISTORY_STATUSES),
+      ),
     );
     let rowsQuery = withRelations(db.orm.public.Schedules).where((s) =>
-      s.waktuSelesai.lt(filter.before),
+      or(
+        s.waktuSelesai.lt(filter.before),
+        s.status.in(TERMINAL_HISTORY_STATUSES),
+      ),
     );
 
     if (filter.professionId !== undefined) {

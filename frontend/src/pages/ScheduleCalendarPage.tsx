@@ -39,6 +39,7 @@ import type {
 
 interface ScheduleNavState {
   selectedDate?: string
+  notice?: string
 }
 
 type StatusFilter = 'ALL' | ScheduleStatus
@@ -54,8 +55,8 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
 export function ScheduleCalendarPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const initialDate =
-    (location.state as ScheduleNavState | null)?.selectedDate ?? null
+  const navState = location.state as ScheduleNavState | null
+  const initialDate = navState?.selectedDate ?? null
   const {
     currentUser,
     schedules,
@@ -71,10 +72,10 @@ export function ScheduleCalendarPage() {
   const [year, setYear] = useState(initialYear)
   const [rangeStart, setRangeStart] = useState<string | null>(initialDate)
   const [rangeEnd, setRangeEnd] = useState<string | null>(null)
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('SCHEDULED')
   const [statusTarget, setStatusTarget] =
     useState<ScheduleWithRelations | null>(null)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(navState?.notice ?? '')
 
   const handleDayClick = (iso: string) => {
     if (!rangeStart || (rangeStart && rangeEnd)) {
@@ -309,7 +310,9 @@ export function ScheduleCalendarPage() {
         onClose={() => setStatusTarget(null)}
         onSuccess={(updated) => {
           setNotice(
-            `Status jadwal Klien ${updated.client.nama} diperbarui menjadi ${SCHEDULE_STATUS_META[updated.status].label}.`,
+            updated.status === 'CANCELLED'
+              ? `Jadwal Klien ${updated.client.nama} berhasil dibatalkan.`
+              : `Status jadwal Klien ${updated.client.nama} diperbarui menjadi ${SCHEDULE_STATUS_META[updated.status].label}.`,
           )
         }}
       />

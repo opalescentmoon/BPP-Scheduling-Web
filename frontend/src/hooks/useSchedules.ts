@@ -36,8 +36,11 @@ const LOOKUP_STALE_MS = 5 * 60_000
 
 export const scheduleQueryKeys = {
   all: ['schedules'] as const,
-  list: (userId: number | undefined) =>
-    ['schedules', 'list', userId ?? 'guest'] as const,
+  list: (userId: number | undefined, status?: ScheduleStatus) =>
+    status
+      ? (['schedules', 'list', userId ?? 'guest', status] as const)
+      : (['schedules', 'list', userId ?? 'guest'] as const),
+  historyAll: ['schedules', 'history'] as const,
   history: (
     userId: number | undefined,
     params: ScheduleHistoryQueryParams,
@@ -55,11 +58,12 @@ export const scheduleQueryKeys = {
  * their own). Polls every 30 s while the tab is visible and refetches when the
  * window regains focus.
  */
-export function useSchedulesQuery() {
+export function useSchedulesQuery(options?: { status?: ScheduleStatus }) {
   const { user, isAuthenticated } = useAuth()
+  const status = options?.status
   return useQuery<ScheduleWithRelations[]>({
-    queryKey: scheduleQueryKeys.list(user?.id),
-    queryFn: () => fetchSchedules(),
+    queryKey: scheduleQueryKeys.list(user?.id, status),
+    queryFn: () => fetchSchedules(status ? { status } : {}),
     enabled: isAuthenticated,
     staleTime: 10_000,
     refetchInterval: SCHEDULE_POLL_INTERVAL_MS,
@@ -70,8 +74,9 @@ export function useSchedulesQuery() {
 }
 
 /**
- * Past sessions (`waktuSelesai < now`, WIB), sorted newest first with server-side
- * RBAC enforcement, filtering, and pagination.
+ * Session history (sessions with terminal status `COMPLETED`/`CANCELLED`/`NO_SHOW`
+ * OR `waktuSelesai < now`, WIB), sorted newest first with server-side RBAC
+ * enforcement, filtering, and pagination.
  */
 export function useScheduleHistoryQuery(
   params: ScheduleHistoryQueryParams,
@@ -83,6 +88,7 @@ export function useScheduleHistoryQuery(
     enabled: isAuthenticated,
     placeholderData: keepPreviousData,
     staleTime: 10_000,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
   })

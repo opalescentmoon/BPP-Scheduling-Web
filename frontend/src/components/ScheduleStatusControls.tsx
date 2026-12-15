@@ -24,6 +24,9 @@ import type {
   ScheduleWithRelations,
 } from '../types/scheduling'
 import { AdminModal } from './AdminModal'
+import { CancelScheduleConfirmModal } from './CancelScheduleConfirmModal'
+
+export { CancelScheduleConfirmModal }
 
 export function ScheduleStatusBadge({
   status,
@@ -71,31 +74,55 @@ export function UpdateScheduleStatusModal({
   onClose,
   onSuccess,
 }: UpdateScheduleStatusModalProps) {
+  const [confirmingCancelForId, setConfirmingCancelForId] = useState<
+    number | null
+  >(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
   const options = schedule
     ? getAllowedNextStatuses(schedule.status, role)
     : []
+  const isConfirmingCancel = Boolean(
+    schedule && confirmingCancelForId === schedule.id,
+  )
+
+  const handleCloseAll = () => {
+    if (isSubmitting) return
+    setConfirmingCancelForId(null)
+    onClose()
+  }
 
   return (
-    <AdminModal
-      open={Boolean(schedule)}
-      title={
-        schedule?.status === 'COMPLETED'
-          ? 'Koreksi Status Jadwal'
-          : 'Perbarui Status Jadwal'
-      }
-      subtitle="Perubahan status manual akan langsung tercatat di Audit Log."
-      onClose={onClose}
-    >
-      {schedule && (
-        <UpdateScheduleStatusModalBody
-          key={`${schedule.id}-${schedule.status}`}
-          schedule={schedule}
-          options={options}
-          onClose={onClose}
-          onSuccess={onSuccess}
-        />
-      )}
-    </AdminModal>
+    <>
+      <AdminModal
+        open={Boolean(schedule) && !isConfirmingCancel}
+        title={
+          schedule?.status === 'COMPLETED'
+            ? 'Koreksi Status Jadwal'
+            : 'Perbarui Status Jadwal'
+        }
+        subtitle="Perubahan status manual akan langsung tercatat di Audit Log."
+        onClose={handleCloseAll}
+      >
+        {schedule && !isConfirmingCancel && (
+          <UpdateScheduleStatusModalBody
+            key={`${schedule.id}-${schedule.status}`}
+            schedule={schedule}
+            options={options}
+            onClose={handleCloseAll}
+            onSuccess={onSuccess}
+            onRequestCancelConfirm={() => setConfirmingCancelForId(schedule.id)}
+            onPendingChange={setIsSubmitting}
+          />
+        )}
+      </AdminModal>
+
+      <CancelScheduleConfirmModal
+        schedule={isConfirmingCancel ? schedule : null}
+        onClose={handleCloseAll}
+        onSuccess={onSuccess}
+      />
+    </>
   )
 }
 
@@ -104,11 +131,15 @@ function UpdateScheduleStatusModalBody({
   options,
   onClose,
   onSuccess,
+  onRequestCancelConfirm,
+  onPendingChange,
 }: {
   schedule: ScheduleWithRelations
   options: ScheduleStatus[]
   onClose: () => void
   onSuccess?: (updated: ScheduleWithRelations) => void
+  onRequestCancelConfirm: () => void
+  onPendingChange: (pending: boolean) => void
 }) {
   const statusMutation = useUpdateScheduleStatusMutation()
   const [selected, setSelected] = useState<ScheduleStatus | null>(
@@ -118,15 +149,23 @@ function UpdateScheduleStatusModalBody({
 
   const handleConfirm = async () => {
     if (!selected || statusMutation.isPending) return
+    if (selected === 'CANCELLED') {
+      setError('')
+      onRequestCancelConfirm()
+      return
+    }
     setError('')
+    onPendingChange(true)
     try {
       const updated = await statusMutation.mutateAsync({
         id: schedule.id,
         status: selected,
       })
+      onPendingChange(false)
       onSuccess?.(updated)
       onClose()
     } catch (err) {
+      onPendingChange(false)
       setError(getApiErrorMessage(err, 'Gagal memperbarui status jadwal.'))
     }
   }
@@ -225,7 +264,11 @@ function UpdateScheduleStatusModalBody({
             type="button"
             disabled={!selected || statusMutation.isPending}
             onClick={() => void handleConfirm()}
-            className="flex-1 h-10 rounded-lg bg-[#1D74F5] hover:bg-[#1663D6] text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-1.5 disabled:opacity-60"
+            className={`flex-1 h-10 rounded-lg text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-1.5 disabled:opacity-60 ${
+              selected === 'CANCELLED'
+                ? 'bg-[#EA4335] hover:bg-red-600'
+                : 'bg-[#1D74F5] hover:bg-[#1663D6]'
+            }`}
           >
             {statusMutation.isPending ? (
               <>
@@ -233,7 +276,9 @@ function UpdateScheduleStatusModalBody({
                 <span>Menyimpan…</span>
               </>
             ) : (
-              <span>Simpan Status</span>
+              <span>
+                {selected === 'CANCELLED' ? 'Batalkan Jadwal' : 'Simpan Status'}
+              </span>
             )}
           </button>
         )}

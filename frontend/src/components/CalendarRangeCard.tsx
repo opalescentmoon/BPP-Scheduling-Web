@@ -23,6 +23,7 @@ interface CalendarCell {
   iso: string
   day: number
   inCurrentMonth: boolean
+  isSunday: boolean
 }
 
 function formatIso(date: Date): string {
@@ -46,6 +47,7 @@ function buildCalendarGrid(year: number, monthIndex: number): CalendarCell[] {
       iso: formatIso(prevDate),
       day,
       inCurrentMonth: false,
+      isSunday: prevDate.getDay() === 0,
     })
   }
 
@@ -55,6 +57,7 @@ function buildCalendarGrid(year: number, monthIndex: number): CalendarCell[] {
       iso: formatIso(currDate),
       day: d,
       inCurrentMonth: true,
+      isSunday: currDate.getDay() === 0,
     })
   }
 
@@ -66,6 +69,7 @@ function buildCalendarGrid(year: number, monthIndex: number): CalendarCell[] {
       iso: formatIso(nextDate),
       day: t,
       inCurrentMonth: false,
+      isSunday: nextDate.getDay() === 0,
     })
   }
 
@@ -82,6 +86,7 @@ interface CalendarRangeCardProps {
   onDaySelect?: (iso: string) => void
   highlightedDates?: Set<string>
   compact?: boolean
+  disableSundays?: boolean
 }
 
 export function CalendarRangeCard({
@@ -94,6 +99,7 @@ export function CalendarRangeCard({
   onDaySelect,
   highlightedDates,
   compact = false,
+  disableSundays = false,
 }: CalendarRangeCardProps) {
   const cells = useMemo(
     () => buildCalendarGrid(year, monthIndex),
@@ -183,10 +189,14 @@ export function CalendarRangeCard({
 
       {/* Weekday Labels */}
       <div className="grid grid-cols-7 text-center mb-1">
-        {WEEKDAYS.map((day) => (
+        {WEEKDAYS.map((day, idx) => (
           <span
             key={day}
-            className="text-[11px] font-medium text-slate-400 py-1"
+            className={`text-[11px] font-medium py-1 ${
+              disableSundays && idx === 0
+                ? 'text-slate-300 dark:text-slate-600'
+                : 'text-slate-400'
+            }`}
           >
             {day}
           </span>
@@ -204,6 +214,7 @@ export function CalendarRangeCard({
             cell.iso <= (effEnd ?? '')
           const isEndpoint = isStart || isEnd
           const hasEvent = highlightedDates?.has(cell.iso) ?? false
+          const isDisabled = disableSundays && cell.isSunday
 
           return (
             <div
@@ -224,15 +235,25 @@ export function CalendarRangeCard({
             >
               <button
                 type="button"
-                onClick={() => onDaySelect?.(cell.iso)}
+                disabled={isDisabled}
+                title={
+                  isDisabled
+                    ? 'Hari Minggu di luar hari operasional biro'
+                    : undefined
+                }
+                onClick={() => {
+                  if (!isDisabled) onDaySelect?.(cell.iso)
+                }}
                 className={`relative w-8 h-8 rounded-lg text-xs font-medium flex items-center justify-center transition ${
                   isEndpoint
                     ? 'bg-slate-900 dark:bg-[#1D74F5] text-white font-bold shadow-xs'
-                    : hasEvent && compact
-                      ? 'bg-[#EEF4FF] dark:bg-blue-950/70 text-[#1D74F5] dark:text-blue-300 font-bold'
-                      : cell.inCurrentMonth
-                        ? 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
-                        : 'text-slate-300 dark:text-slate-600'
+                    : isDisabled
+                      ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-60'
+                      : hasEvent && compact
+                        ? 'bg-[#EEF4FF] dark:bg-blue-950/70 text-[#1D74F5] dark:text-blue-300 font-bold'
+                        : cell.inCurrentMonth
+                          ? 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                          : 'text-slate-300 dark:text-slate-600'
                 }`}
               >
                 <span>{cell.day}</span>

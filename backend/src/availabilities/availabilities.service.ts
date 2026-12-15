@@ -5,7 +5,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { isValidDate, toJakartaInstant } from '../schedules/schedule-rules.js';
+import {
+  getJakartaDayOfWeek,
+  isValidDate,
+  isWithinOperationalHours,
+  toJakartaInstant,
+} from '../schedules/schedule-rules.js';
 import type { User } from '../users/user.js';
 import type {
   CreateAvailabilityDto,
@@ -24,6 +29,8 @@ export const AVAILABILITY_MESSAGES = {
   invalidDate: 'Tanggal tidak valid',
   invalidDateRange: 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai',
   invalidTimeRange: 'Jam selesai harus lebih besar dari jam mulai',
+  outsideOperationalSchedule:
+    'Jadwal ketersediaan hanya dapat diatur pada hari operasional biro (Senin–Sabtu, pukul 09.00–16.00 WIB).',
   overlap: 'Jadwal ketersediaan bentrok dengan jadwal ketersediaan Anda yang sudah ada',
 } as const;
 
@@ -148,6 +155,23 @@ interface Slot {
   waktuSelesai: string;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * True when any date in the inclusive WIB range `[tanggalMulai, tanggalSelesai]`
+ * falls on Sunday (`dayOfWeek === 0` in `Asia/Jakarta`).
+ */
+function hasSundayInRange(tanggalMulai: string, tanggalSelesai: string): boolean {
+  const startDay = getJakartaDayOfWeek(tanggalMulai);
+  if (startDay <= 0) return true;
+  const diffDays = Math.round(
+    (toJakartaInstant(tanggalSelesai, '00:00').getTime() -
+      toJakartaInstant(tanggalMulai, '00:00').getTime()) /
+      DAY_MS,
+  );
+  return diffDays >= 7 - startDay;
+}
+
 function buildSlot(
   tanggalMulai: string,
   tanggalSelesai: string,
@@ -163,6 +187,14 @@ function buildSlot(
   // Zero-padded HH:mm strings compare correctly as text.
   if (waktuSelesai <= waktuMulai) {
     throw new BadRequestException(AVAILABILITY_MESSAGES.invalidTimeRange);
+  }
+  const startInstant = toJakartaInstant(tanggalMulai, waktuMulai);
+  const endInstant = toJakartaInstant(tanggalMulai, waktuSelesai);
+  if (
+    hasSundayInRange(tanggalMulai, tanggalSelesai) ||
+    !isWithinOperationalHours(tanggalMulai, startInstant, endInstant)
+  ) {
+    throw new BadRequestException(AVAILABILITY_MESSAGES.outsideOperationalSchedule);
   }
   return { tanggalMulai, tanggalSelesai, waktuMulai, waktuSelesai };
 }

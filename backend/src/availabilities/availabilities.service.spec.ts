@@ -137,7 +137,7 @@ describe('AvailabilitiesService', () => {
     const updated = await service.update(staff(1), first.id, {
       tanggalMulai: '2027-01-11',
       tanggalSelesai: '2027-01-14',
-      waktuMulai: '08:30',
+      waktuMulai: '09:30',
       waktuSelesai: '11:30',
       status: false,
       keterangan: 'Rapat pagi',
@@ -146,7 +146,7 @@ describe('AvailabilitiesService', () => {
       id: first.id,
       tanggalMulai: '2027-01-11',
       tanggalSelesai: '2027-01-14',
-      waktuMulai: '08:30',
+      waktuMulai: '09:30',
       waktuSelesai: '11:30',
       status: false,
       keterangan: 'Rapat pagi',
@@ -215,5 +215,153 @@ describe('AvailabilitiesService', () => {
     await expect(service.listAll({ from: '2027-02-30' })).rejects.toThrow(
       new BadRequestException(AVAILABILITY_MESSAGES.invalidDate),
     );
+  });
+
+  describe('operational day and hours validation (Senin–Sabtu, 09:00–16:00 WIB)', () => {
+    const operationalError = new BadRequestException(
+      AVAILABILITY_MESSAGES.outsideOperationalSchedule,
+    );
+
+    it('rejects creating availability on Sunday (2027-01-10) at 10:00-14:00 WIB', async () => {
+      await expect(
+        service.create(
+          staff(1),
+          dto({
+            tanggalMulai: '2027-01-10',
+            tanggalSelesai: '2027-01-10',
+            waktuMulai: '10:00',
+            waktuSelesai: '14:00',
+          }),
+        ),
+      ).rejects.toThrow(operationalError);
+      expect(repo.rows).toHaveLength(0);
+    });
+
+    it('rejects creating availability whose date range spans a Sunday (Sat–Mon)', async () => {
+      await expect(
+        service.create(
+          staff(1),
+          dto({
+            tanggalMulai: '2027-01-09',
+            tanggalSelesai: '2027-01-11',
+            waktuMulai: '09:00',
+            waktuSelesai: '16:00',
+          }),
+        ),
+      ).rejects.toThrow(operationalError);
+      expect(repo.rows).toHaveLength(0);
+    });
+
+    it('rejects creating availability starting before 09:00 WIB (08:00-12:00)', async () => {
+      await expect(
+        service.create(
+          staff(1),
+          dto({
+            tanggalMulai: '2027-01-11',
+            tanggalSelesai: '2027-01-11',
+            waktuMulai: '08:00',
+            waktuSelesai: '12:00',
+          }),
+        ),
+      ).rejects.toThrow(operationalError);
+      expect(repo.rows).toHaveLength(0);
+    });
+
+    it('rejects creating availability ending after 16:00 WIB (13:00-17:00)', async () => {
+      await expect(
+        service.create(
+          staff(1),
+          dto({
+            tanggalMulai: '2027-01-11',
+            tanggalSelesai: '2027-01-11',
+            waktuMulai: '13:00',
+            waktuSelesai: '17:00',
+          }),
+        ),
+      ).rejects.toThrow(operationalError);
+      expect(repo.rows).toHaveLength(0);
+    });
+
+    it('allows creating and updating availability on Monday–Saturday at exact 09:00-16:00 WIB', async () => {
+      const created = await service.create(
+        staff(1),
+        dto({
+          tanggalMulai: '2027-01-11',
+          tanggalSelesai: '2027-01-16',
+          waktuMulai: '09:00',
+          waktuSelesai: '16:00',
+        }),
+      );
+      expect(created).toMatchObject({
+        tanggalMulai: '2027-01-11',
+        tanggalSelesai: '2027-01-16',
+        waktuMulai: '09:00',
+        waktuSelesai: '16:00',
+      });
+
+      const updated = await service.update(staff(1), created.id, {
+        tanggalMulai: '2027-01-16',
+        tanggalSelesai: '2027-01-16',
+        waktuMulai: '09:00',
+        waktuSelesai: '16:00',
+      });
+      expect(updated).toMatchObject({
+        id: created.id,
+        tanggalMulai: '2027-01-16',
+        tanggalSelesai: '2027-01-16',
+        waktuMulai: '09:00',
+        waktuSelesai: '16:00',
+      });
+    });
+
+    it('rejects updating availability to Sunday, before 09:00 WIB, or after 16:00 WIB', async () => {
+      const created = await service.create(
+        staff(1),
+        dto({
+          tanggalMulai: '2027-01-12',
+          tanggalSelesai: '2027-01-12',
+          waktuMulai: '09:00',
+          waktuSelesai: '15:00',
+        }),
+      );
+
+      await expect(
+        service.update(staff(1), created.id, {
+          tanggalMulai: '2027-01-10',
+          tanggalSelesai: '2027-01-10',
+          waktuMulai: '10:00',
+          waktuSelesai: '14:00',
+        }),
+      ).rejects.toThrow(operationalError);
+
+      await expect(
+        service.update(staff(1), created.id, {
+          tanggalMulai: '2027-01-12',
+          tanggalSelesai: '2027-01-17',
+        }),
+      ).rejects.toThrow(operationalError);
+
+      await expect(
+        service.update(staff(1), created.id, {
+          waktuMulai: '08:00',
+          waktuSelesai: '12:00',
+        }),
+      ).rejects.toThrow(operationalError);
+
+      await expect(
+        service.update(staff(1), created.id, {
+          waktuMulai: '13:00',
+          waktuSelesai: '17:00',
+        }),
+      ).rejects.toThrow(operationalError);
+
+      // Existing record remains unchanged after rejected updates
+      expect(await repo.findById(created.id)).toMatchObject({
+        tanggalMulai: '2027-01-12',
+        tanggalSelesai: '2027-01-12',
+        waktuMulai: '09:00',
+        waktuSelesai: '15:00',
+      });
+    });
   });
 });

@@ -278,7 +278,6 @@ export function SessionHistoryView({
             <input
               type="date"
               value={fromDate}
-              max={today}
               onChange={(e) => {
                 const next = e.target.value
                 setFromDate(next)
@@ -295,7 +294,6 @@ export function SessionHistoryView({
               type="date"
               value={toDate}
               min={fromDate || undefined}
-              max={today}
               onChange={(e) => {
                 setToDate(e.target.value)
                 setPage(1)

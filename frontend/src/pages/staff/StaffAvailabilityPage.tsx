@@ -11,15 +11,39 @@ import {
 } from '../../components/StateCards'
 import { useStaffAvailabilitiesState } from '../../hooks/useDashboardData'
 import { getApiErrorMessage } from '../../services/apiClient'
-import { formatTimeRangeWIB } from '../../services/schedulingService'
+import {
+  formatTimeRangeWIB,
+  getJakartaDayOfWeek,
+  isWithinOperationalHours,
+  OPERATIONAL_END_TIME,
+  OPERATIONAL_START_TIME,
+  todayInJakarta,
+} from '../../services/schedulingService'
 import { formatDateRangeLabel } from '../../services/userService'
 import type { StaffAvailabilityEntry } from '../../types/scheduling'
 
-function toIsoDate(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+const AVAILABILITY_OPERATIONAL_MESSAGE =
+  'Jadwal ketersediaan hanya dapat diatur pada hari operasional biro (Senin–Sabtu, pukul 09.00–16.00 WIB).'
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Today in WIB, or Monday if today is Sunday (non-operational day). */
+function defaultOperationalDateWIB(now: Date = new Date()): string {
+  const today = todayInJakarta(now)
+  if (getJakartaDayOfWeek(today) !== 0) return today
+  const [y, m, d] = today.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
+}
+
+/** True when any date in the inclusive WIB range `[startIso, endIso]` falls on Sunday. */
+function hasSundayInRangeWIB(startIso: string, endIso: string): boolean {
+  if (!startIso || !endIso || endIso < startIso) return false
+  const startDay = getJakartaDayOfWeek(startIso)
+  if (startDay < 0) return false
+  if (startDay === 0) return true
+  const startMs = new Date(`${startIso}T00:00:00+07:00`).getTime()
+  const endMs = new Date(`${endIso}T00:00:00+07:00`).getTime()
+  const diffDays = Math.round((endMs - startMs) / DAY_MS)
+  return diffDays >= 7 - startDay
 }
 
 export function StaffAvailabilityPage() {
@@ -38,16 +62,15 @@ export function StaffAvailabilityPage() {
 
   const formRef = useRef<HTMLFormElement>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
-  const [monthIndex, setMonthIndex] = useState(() => new Date().getMonth())
-  const [year, setYear] = useState(() => new Date().getFullYear())
-  const [tanggalMulai, setTanggalMulai] = useState<string>(() =>
-    toIsoDate(new Date()),
+  const [initialDate] = useState(() => defaultOperationalDateWIB())
+  const [monthIndex, setMonthIndex] = useState(
+    () => Number(initialDate.split('-')[1]) - 1,
   )
-  const [tanggalSelesai, setTanggalSelesai] = useState<string>(() =>
-    toIsoDate(new Date()),
-  )
-  const [waktuMulai, setWaktuMulai] = useState('09:00')
-  const [waktuSelesai, setWaktuSelesai] = useState('16:00')
+  const [year, setYear] = useState(() => Number(initialDate.split('-')[0]))
+  const [tanggalMulai, setTanggalMulai] = useState<string>(initialDate)
+  const [tanggalSelesai, setTanggalSelesai] = useState<string>(initialDate)
+  const [waktuMulai, setWaktuMulai] = useState(OPERATIONAL_START_TIME)
+  const [waktuSelesai, setWaktuSelesai] = useState(OPERATIONAL_END_TIME)
   const [status, setStatus] = useState<boolean>(true)
   const [keterangan, setKeterangan] = useState('')
   const [formError, setFormError] = useState('')
@@ -57,15 +80,15 @@ export function StaffAvailabilityPage() {
   const isSubmitting = isSaving || isUpdating
 
   const resetForm = () => {
-    const now = new Date()
-    const today = toIsoDate(now)
+    const nextDate = defaultOperationalDateWIB()
+    const [y, m] = nextDate.split('-').map(Number)
     setEditingId(null)
-    setMonthIndex(now.getMonth())
-    setYear(now.getFullYear())
-    setTanggalMulai(today)
-    setTanggalSelesai(today)
-    setWaktuMulai('09:00')
-    setWaktuSelesai('16:00')
+    setMonthIndex(m - 1)
+    setYear(y)
+    setTanggalMulai(nextDate)
+    setTanggalSelesai(nextDate)
+    setWaktuMulai(OPERATIONAL_START_TIME)
+    setWaktuSelesai(OPERATIONAL_END_TIME)
     setStatus(true)
     setKeterangan('')
     setFormError('')
@@ -97,7 +120,9 @@ export function StaffAvailabilityPage() {
   }
 
   const handleDaySelect = (iso: string) => {
+    if (getJakartaDayOfWeek(iso) === 0) return
     setSavedNotice('')
+    setFormError('')
     if (!tanggalMulai || tanggalSelesai !== tanggalMulai) {
       setTanggalMulai(iso)
       setTanggalSelesai(iso)
@@ -121,8 +146,16 @@ export function StaffAvailabilityPage() {
       setFormError('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.')
       return
     }
+    if (hasSundayInRangeWIB(tanggalMulai, tanggalSelesai)) {
+      setFormError(AVAILABILITY_OPERATIONAL_MESSAGE)
+      return
+    }
     if (!waktuMulai || !waktuSelesai || waktuSelesai <= waktuMulai) {
       setFormError('Jam selesai harus lebih besar dari jam mulai.')
+      return
+    }
+    if (!isWithinOperationalHours(waktuMulai, waktuSelesai)) {
+      setFormError(AVAILABILITY_OPERATIONAL_MESSAGE)
       return
     }
 
@@ -179,6 +212,13 @@ export function StaffAvailabilityPage() {
     tanggalSelesai,
     'Pilih tanggal pada kalender',
   )
+  const hasSundaySelected = hasSundayInRangeWIB(tanggalMulai, tanggalSelesai)
+  const isTimeOutsideOperational = Boolean(
+    waktuMulai &&
+      waktuSelesai &&
+      waktuSelesai > waktuMulai &&
+      !isWithinOperationalHours(waktuMulai, waktuSelesai),
+  )
 
   return (
     <MobileShell bgWhite>
@@ -201,6 +241,7 @@ export function StaffAvailabilityPage() {
 
         <form
           ref={formRef}
+          noValidate
           onSubmit={(e) => void handleSubmit(e)}
           className="space-y-4"
         >
@@ -236,10 +277,14 @@ export function StaffAvailabilityPage() {
             rangeStart={tanggalMulai}
             rangeEnd={tanggalSelesai}
             onDaySelect={handleDaySelect}
+            disableSundays
           />
 
           {formError && (
-            <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-300">
+            <div
+              role="alert"
+              className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-300"
+            >
               {formError}
             </div>
           )}
@@ -258,7 +303,13 @@ export function StaffAvailabilityPage() {
                 <label className="text-[11px] font-medium text-slate-400">
                   Hari, Tanggal
                 </label>
-                <span className="text-[11px] font-semibold text-[#1D74F5] dark:text-blue-400">
+                <span
+                  className={`text-[11px] font-semibold ${
+                    hasSundaySelected
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-[#1D74F5] dark:text-blue-400'
+                  }`}
+                >
                   {selectedDateSummary}
                 </span>
               </div>
@@ -286,6 +337,16 @@ export function StaffAvailabilityPage() {
                   className="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5]"
                 />
               </div>
+              {hasSundaySelected ? (
+                <p className="mt-1 text-[10px] font-medium text-red-600 dark:text-red-400">
+                  Hari Minggu di luar hari operasional biro (Senin–Sabtu).
+                </p>
+              ) : (
+                <p className="mt-1 text-[10px] text-slate-400">
+                  Hari operasional biro: Senin–Sabtu (hari Minggu tidak
+                  tersedia).
+                </p>
+              )}
             </div>
 
             {/* Jam (WIB) */}
@@ -296,6 +357,8 @@ export function StaffAvailabilityPage() {
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                 <input
                   type="time"
+                  min={OPERATIONAL_START_TIME}
+                  max={OPERATIONAL_END_TIME}
                   value={waktuMulai}
                   onChange={(e) => setWaktuMulai(e.target.value)}
                   aria-label="Jam mulai"
@@ -306,12 +369,27 @@ export function StaffAvailabilityPage() {
                 </span>
                 <input
                   type="time"
+                  min={
+                    waktuMulai && waktuMulai > OPERATIONAL_START_TIME
+                      ? waktuMulai
+                      : OPERATIONAL_START_TIME
+                  }
+                  max={OPERATIONAL_END_TIME}
                   value={waktuSelesai}
                   onChange={(e) => setWaktuSelesai(e.target.value)}
                   aria-label="Jam selesai"
                   className="w-full h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#1D74F5]"
                 />
               </div>
+              {isTimeOutsideOperational ? (
+                <p className="mt-1 text-[10px] font-medium text-red-600 dark:text-red-400">
+                  Jam di luar jam operasional biro (09.00–16.00 WIB).
+                </p>
+              ) : (
+                <p className="mt-1 text-[10px] text-slate-400">
+                  Jam operasional biro: Senin–Sabtu, pukul 09.00–16.00 WIB.
+                </p>
+              )}
             </div>
 
             {/* Status Ketersediaan */}

@@ -101,3 +101,50 @@ export function firstBookableDate(now: Date = new Date()): string {
 export function isScheduleLocked(tanggal: string, now: Date = new Date()): boolean {
   return tanggal <= todayInJakarta(now)
 }
+
+export const OPERATIONAL_START_TIME = '09:00'
+export const OPERATIONAL_END_TIME = '16:00'
+export const OPERATIONAL_SCHEDULE_MESSAGE =
+  'Jadwal layanan hanya dapat disimpan pada hari operasional biro (Senin–Sabtu, pukul 09.00–16.00 WIB).'
+
+const JAKARTA_WEEKDAY_FORMAT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Jakarta',
+  weekday: 'short',
+})
+
+const WEEKDAY_INDEX: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+}
+
+/** Day of week in WIB (`0` = Minggu, `1` = Senin, ..., `6` = Sabtu), or `-1` if invalid. */
+export function getJakartaDayOfWeek(isoDate: string): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return -1
+  const instant = new Date(`${isoDate}T00:00:00+07:00`)
+  if (Number.isNaN(instant.getTime())) return -1
+  return WEEKDAY_INDEX[JAKARTA_WEEKDAY_FORMAT.format(instant)] ?? -1
+}
+
+/** True when `isoDate` falls on a bureau operational day (Senin–Sabtu, WIB). */
+export function isOperationalDayInJakarta(isoDate: string): boolean {
+  const day = getJakartaDayOfWeek(isoDate)
+  return day >= 1 && day <= 6
+}
+
+/** True when `[waktuMulai, waktuSelesai]` (HH:mm WIB) lies within 09:00–16:00 WIB. */
+export function isWithinOperationalHours(
+  waktuMulai: string,
+  waktuSelesai: string,
+): boolean {
+  if (!waktuMulai || !waktuSelesai) return false
+  return (
+    waktuMulai >= OPERATIONAL_START_TIME &&
+    waktuSelesai <= OPERATIONAL_END_TIME &&
+    waktuSelesai > waktuMulai
+  )
+}
